@@ -46,7 +46,7 @@ Look to identify any trends or patterns in the triggers that lead to prospect qu
 
 ### How long does it take to qualify prospects?
 
-Analyze the duration from prospect creation to qualification. The `prospects` model includes a `stage_prospecting_duration` property that can be used to estimate the time spent in the prospecting stage prior to qualification.
+Analyze the duration from prospect creation to qualification. The `prospects` model includes a `stage_prospecting_duration` property that can be used to estimate the time spent in the prospecting stage prior to qualification. It runs to the close date for a closed prospect, and to the time of the query for an open one, so filter to closed prospects (`is_closed`) when measuring the time to qualification.
 
 Look to identify any trends or patterns in the time it takes for prospects to become qualified.
 
