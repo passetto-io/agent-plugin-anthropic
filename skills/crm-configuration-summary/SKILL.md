@@ -18,8 +18,7 @@ The audience is a marketing leader who is interested in understanding how their 
 
 Use the following tools in the Passetto MCP server to gather data for the analysis:
 
-- read_company_settings
-- read_opportunity_gtm_line_settings
+- read_setting
 - list_segment_settings
 - read_segment_setting
 - query
@@ -45,13 +44,13 @@ Do not include any interpretations or recommendations, just summarize the config
 
 ### Company Settings
 
-Summarize the company-level settings, covering which CRM is connected, the reporting currency, the attribution path, the CRM opportunity properties mapped to Passetto properties, and which calculations are enabled. Do not include any settings related to prospecting.
+Summarize the company-level settings, covering which CRM is connected, the reporting currency, the attribution path, the CRM opportunity properties mapped to Passetto properties, and which calculations are enabled. Call read_setting without a name to list the settings, then with each relevant name (such as crm_connector, currency, attribution_path and opportunity_properties) for its value. Do not include any settings related to prospecting.
 
 If a property mapping setting is not mapped, no need to mention it.
 
 ### Opportunity GTM Line
 
-Summarize the rules that are used to classify opportunities by GTM line. If the rules reference a record id, such as opportunity_record_id, attempt to retrieve the human-readable name for that record and include it in the summary.
+Summarize the rules that are used to classify opportunities by GTM line, from read_setting with the name opportunity_gtm_line_rules. If the rules reference a record id, such as opportunity_record_id, attempt to retrieve the human-readable name for that record and include it in the summary.
 
 Summarize opportunity counts for the relevant GTM lines for the specified analysis time period. Include a top-level count as well as a monthly breakdown. If the user has specific GTM lines of interest, focus the summary on those lines.
 

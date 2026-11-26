@@ -20,7 +20,7 @@ Use the following tools in the Passetto MCP server to gather data for the analys
 - query with modelName opportunities
 - query with modelName opportunity-signals
 - query with modelName signals
-- read_company_settings
+- read_setting with name attribution_path
 
 Before gathering data, call list_annotations for the company, filtered to the analysis period (relevant_from LTE its last day and relevant_until GTE its first day), and account for those annotations (process changes, known data issues) when interpreting the results.
 
@@ -39,7 +39,7 @@ By looking at the mix of signal types and channels within a stage, and then the 
 ## Instructions
 
 1. Confirm inputs with the user.
-2. Read the company settings to understand the attribution path and other relevant configurations.
+2. Read the company settings to understand the attribution path and other relevant configurations: read_setting with the name attribution_path, and without a name to list the others.
 3. Query the opportunities model to get the relevant opportunities based on the user input.
 4. Query the opportunity-signals model to get the signals associated with the opportunities.
 5. Analyze the mix of GTM stages, signal types, and channels to identify patterns and trends.
