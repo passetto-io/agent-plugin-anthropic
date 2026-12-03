@@ -1,5 +1,5 @@
 ---
-name: opportunity-journey-signal-mix
+name: passetto-opportunity-journey-signal-mix
 description: 'Analyze the mix of signal types and channels within each GTM stage of the opportunity journey.'
 ---
 

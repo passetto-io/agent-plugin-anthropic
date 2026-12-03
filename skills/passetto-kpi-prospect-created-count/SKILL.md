@@ -1,5 +1,5 @@
 ---
-name: kpi-prospect-created-count
+name: passetto-kpi-prospect-created-count
 description: 'Measure the KPI for count of prospects created in a period, analyze the trend over time, and explore the factors that influence prospect creation volume.'
 ---
 

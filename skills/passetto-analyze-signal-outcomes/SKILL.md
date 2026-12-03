@@ -1,5 +1,5 @@
 ---
-name: analyze-signal-outcomes
+name: passetto-analyze-signal-outcomes
 description: 'Measure the outcomes of raw signals, in terms of how they end up attributed to pipeline and revenue.'
 ---
 

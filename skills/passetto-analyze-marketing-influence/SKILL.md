@@ -1,5 +1,5 @@
 ---
-name: analyze-marketing-influence
+name: passetto-analyze-marketing-influence
 description: 'Analyze the influence of marketing on pipeline and revenue performance.'
 ---
 

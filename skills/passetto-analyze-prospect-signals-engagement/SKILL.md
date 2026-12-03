@@ -1,5 +1,5 @@
 ---
-name: analyze-prospect-signals-engagement
+name: passetto-analyze-prospect-signals-engagement
 description: 'Identify engagement-stage signal patterns that precede the creation of prospects, to inform marketing strategy.'
 ---
 

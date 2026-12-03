@@ -1,5 +1,5 @@
 ---
-name: analyze-opportunity-signals-full-path
+name: passetto-analyze-opportunity-signals-full-path
 description: 'Analyze how opportunity signals across all GTM stages are attributed to pipeline and revenue.'
 ---
 

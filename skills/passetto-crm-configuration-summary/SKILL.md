@@ -1,5 +1,5 @@
 ---
-name: crm-configuration-summary
+name: passetto-crm-configuration-summary
 description: 'Summarize CRM configuration and a sample of the relevant data.'
 ---
 

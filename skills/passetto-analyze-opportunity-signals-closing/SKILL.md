@@ -1,5 +1,5 @@
 ---
-name: analyze-opportunity-signals-closing
+name: passetto-analyze-opportunity-signals-closing
 description: 'Analyze opportunity signals that occur during the Closing stage to understand the impact of engagement on opportunity outcomes.'
 ---
 

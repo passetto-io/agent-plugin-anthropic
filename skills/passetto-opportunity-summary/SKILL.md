@@ -1,5 +1,5 @@
 ---
-name: opportunity-summary
+name: passetto-opportunity-summary
 description: 'Produce a comprehensive summary of a specific opportunity, covering its core details plus the associated prospects, activities, contacts, and signals that led to its creation and progress.'
 ---
 

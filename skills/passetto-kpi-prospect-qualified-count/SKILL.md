@@ -1,5 +1,5 @@
 ---
-name: kpi-prospect-qualified-count
+name: passetto-kpi-prospect-qualified-count
 description: 'Measure the KPI for count of prospects qualified in a period, analyze the trend over time, and explore the factors that influence prospect qualification.'
 ---
 

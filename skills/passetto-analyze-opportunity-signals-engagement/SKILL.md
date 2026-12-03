@@ -1,5 +1,5 @@
 ---
-name: analyze-opportunity-signals-engagement
+name: passetto-analyze-opportunity-signals-engagement
 description: 'Analyze if (and how) pre-opportunity engagement patterns are changing over time.'
 ---
 

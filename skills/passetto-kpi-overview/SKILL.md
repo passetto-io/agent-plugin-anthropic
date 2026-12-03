@@ -1,5 +1,5 @@
 ---
-name: kpi-overview
+name: passetto-kpi-overview
 description: 'Measure the full set of GTM Factory KPIs across the Prospecting and Closing stages of the GTM journey in a single dashboard, comparing the specified period to the prior period.'
 ---
 
