@@ -18,6 +18,7 @@ The audience is a marketing leader who needs to understand how marketing activit
 
 Use the following tools in the Passetto MCP server to gather data for the analysis:
 
+- query with modelName opportunity-signal-influence
 - query with modelName opportunities
 - query with modelName opportunity-signals
 - query with modelName opportunity-created-to-won-rate
@@ -29,7 +30,7 @@ Before gathering data, call list_annotations for the company, filtered to the an
 
 ## Concepts
 
-In Passetto, marketing influence is measured by signals that represent an indivdual person's interaction with marketing activities and assets. Signals can be measured in two different contexts: raw signals and opportunity signals. Raw signals represent the interaction, and opportunity signals represent a signal that has been associated with an opportunity.
+In Passetto, marketing influence is measured by signals that represent an individual person's interaction with marketing activities and assets. Signals can be measured in two different contexts: raw signals and opportunity signals. Raw signals represent the interaction, and opportunity signals represent a signal that has been associated with an opportunity.
 
 An opportunity signal will be categorized by a specific GTM Stage that represents the stage of the overall journey in which the interaction occurred. The GTM stages occur in the following order:
 
@@ -37,18 +38,32 @@ An opportunity signal will be categorized by a specific GTM Stage that represent
 2. Prospecting
 3. Closing
 
-An opportunity has summary properties that indicate if it has any signals (`has_signals`) and the total number of signals (`signal_full_path_count`). It also has properties for each GTM stage that indicate the presence and number of signals in that stage (`has_signals_<gtm_stage>` and `signal_<gtm_stage>_count`).
+An opportunity has summary properties that indicate if it has any signals (`has_signals`) and the total number of signals (`signal_full_path_count`). It also has properties for each GTM stage that indicate the presence and number of signals in that stage (`has_signals_<gtm_stage>` and `signal_<gtm_stage>_count`), and the dates of its first and last signals (`first_signal_date` and `last_signal_date`). These properties count every signal attributed to the opportunity to date, including closing-stage signals after it was created. They are not limited to the analysis period.
 
 The `query` tool can be used to retrieve specific predefined measurements, such as "Opportunity Created to Won Rate", "Opportunity Closed to Won Rate", "Opportunity Average Won Amount", and "Opportunity Average Created to Won Days". These may be used in the analysis to understand the impact of marketing influence on opportunity metrics and outcomes. Each takes the analysis period as its required `window` (e.g. `{ "period": "this_year" }` or `{ "last": 4, "unit": "quarter" }`) and has `has_signals`, true for the opportunities with at least one signal, so group by `has_signals` to compare influenced and not influenced opportunities. Add `compare: { "prior": "previous_period" }` or `{ "prior": "previous_year" }` to see how each changed from an earlier period.
+
+Because `has_signals` counts signals to date, an opportunity created in an earlier period has had longer to pick up closing-stage signals, so the share of opportunities created in a period that have signals tends to be higher for older periods. To compare how much new pipeline marketing influenced across periods, use the new-opportunity figures of `opportunity-signal-influence`, which count only the signals before an opportunity was created. For opportunities closed in a period, the journey ends at close, so both count the same signals.
+
+The `opportunity-signal-influence` model measures, in one query, how each slice of signals influenced the opportunities created or closed in a `window`. Group by the signal properties that slice the signals, such as `signal__channel__name`, `signal__signal_type__name`, `signal__campaign_name`, `signal__form_type__name`, `signal__event_type__name` or `gtm_stage__name`. Each row returns:
+
+- `signal_count`: the slice's signals dated in the window, attributed to an opportunity or not.
+- `new_opportunity_count` and `new_pipeline_amount`: the opportunities created in the window that the slice's signals influenced before they were created (Engagement or Prospecting stage).
+- `closed_opportunity_count`, `won_opportunity_count`, `won_amount` and `win_rate`: the opportunities closed in the window that the slice's signals influenced anywhere in their journey.
+- `baseline_*`: the same figures for every opportunity created or closed in the window, influenced or not, so the share of pipeline and revenue influenced, and the win rate of influenced against all closed opportunities, come from one row.
+
+Each opportunity counts once per row. Rows come with subtotals: `grouping_level` is the number of groupBy properties a row is grouped by, and `grouping_level` 0 is the total row, with each opportunity counted once across every slice. Opportunity counts and amounts do not add up across the rows of one level, because an opportunity influenced by two channels counts in both; use the level above or the total row for deduplicated figures. Filter on `opportunity__` properties (e.g. `opportunity__gtm_line_id`) to choose the opportunities measured and the baseline, and on signal properties (e.g. `signal__channel_id`) to choose the signals. Rows are ordered by `grouping_level` first, so ordering by a measure (e.g. `won_amount` descending) with a `limit` keeps the total row, every row of the first level and the top rows of the next. The model has no `compare`: to compare periods, run the same query once for each window. Its instructions in `model_metadata` describe the rest.
+
+The `opportunity-signals` model has one row per signal attributed to an opportunity. Use it to follow single opportunities' journeys (filter by `opportunity_record_id`): the order of their signals, their GTM stages, first and last touches, and details such as page URLs and form names. Do not page through it to count opportunities or signals by channel, signal type or another signal property; `opportunity-signal-influence` returns those counts in one query.
 
 The analysis should consider the impact of marketing on both pipeline creation (opportunities created) and revenue (opportunities won). Ultimately we care most about what helps to drive revenue.
 
 ## Instructions
 
 1. Confirm inputs with the user.
-2. Analyze top-level influence of marketing on opportunities by looking at which opportunities have signals and which do not. Identify any patterns where the presence of signals overall or within a specific GTM stage correlates with opportunity outcomes.
-3. Drill down into specific opportunities and opportunity signals to understand the detailed impact of marketing activities on opportunity progression and revenue generation. Consider the GTM stages, signal types, channels, event types, form types, page URLs, and any other relevant attributes of the signals.
-4. Summarize the findings and provide actionable insights on how marketing influence can be optimized to drive better opportunity outcomes and revenue generation.
+2. Measure the top-level influence of marketing in the period. Query the KPI models grouped by `has_signals`, with `compare`, to compare influenced and not influenced opportunities. Query `opportunity-signal-influence` grouped by `gtm_stage__name` for the share of new pipeline and won revenue that signals influenced, overall (the total row) and by GTM stage. Run it for the prior period too, to see how influence changed.
+3. Break the influence down by slices of signals with `opportunity-signal-influence`: by channel and signal type together (`["signal__channel__name", "signal__signal_type__name"]`), and by campaign, form type or event type where they matter. Compare each slice's signals, influenced pipeline, won revenue and win rate with the baseline, and with the same query for the prior period.
+4. Drill down into specific opportunities to illustrate the patterns: choose examples from `opportunities` (e.g. large won opportunities, with `first_signal_date` and `last_signal_date`), and read their journeys from `opportunity-signals`. Consider the GTM stages, signal types, channels, event types, form types, page URLs, and any other relevant attributes of the signals.
+5. Summarize the findings and provide actionable insights on how marketing influence can be optimized to drive better opportunity outcomes and revenue generation.
 
 ## Output
 
