@@ -27,11 +27,13 @@ Before gathering data, call list_annotations for the company, filtered to the an
 
 Count the number of prospects where the `close_date` is in the specified time period, and `is_qualified` is true, applying any additional filters or criteria as needed. Using the `query` tool in Passetto, query the `prospect-qualified-count` model with the specified time period and any additional filters or criteria. The output is an integer that represents the total number of prospects qualified within the specified time period.
 
+The `prospect-qualified-count` model takes the period as its required `window`, applied to `close_date`; do not filter `close_date` in `where`. Write the period as a predefined window where it fits (e.g. `{ "period": "month_to_date" }`, or `{ "last": 1, "unit": "month" }` for last month), or as fixed days (`{ "start": "2026-01-01", "end": "2026-01-31" }`) for a named month, quarter or year.
+
 ## Instructions
 
 1. Confirm inputs with the user.
-2. Query the `prospect-qualified-count` model for the specified time period and any additional filters or criteria to calculate the KPI value.
-3. Analyze the trend over time by plotting the KPI for historical periods of the specified time interval. Prefer 8 or more data points, including the specified period. Look for patterns, seasonality, or any significant changes in volume.
+2. Query the `prospect-qualified-count` model with the specified time period as its `window`, `compare: { "prior": "previous_period" }`, and any additional filters or criteria, to calculate the KPI value and its change from the period before.
+3. Analyze the trend over time by plotting the KPI for historical periods of the specified time interval: query a window from the start of the earliest period to the end of the specified period, grouped by that interval of `close_date`, without compare. Prefer 8 or more data points, including the specified period. Look for patterns, seasonality, or any significant changes in volume.
 4. Perform the exploratory analysis described in the Output section to understand the factors that influence the KPI.
 
 ## Output

@@ -39,7 +39,7 @@ An opportunity signal will be categorized by a specific GTM Stage that represent
 
 An opportunity has summary properties that indicate if it has any signals (`has_signals`) and the total number of signals (`signal_full_path_count`). It also has properties for each GTM stage that indicate the presence and number of signals in that stage (`has_signals_<gtm_stage>` and `signal_<gtm_stage>_count`).
 
-The `query` tool can be used to retrieve specific predefined measurements, such as "Opportunity Created to Won Rate", "Opportunity Closed to Won Rate", "Opportunity Average Won Amount", and "Opportunity Average Created to Won Days". These may be used in the analysis to understand the impact of marketing influence on opportunity metrics and outcomes.
+The `query` tool can be used to retrieve specific predefined measurements, such as "Opportunity Created to Won Rate", "Opportunity Closed to Won Rate", "Opportunity Average Won Amount", and "Opportunity Average Created to Won Days". These may be used in the analysis to understand the impact of marketing influence on opportunity metrics and outcomes. Each takes the analysis period as its required `window` (e.g. `{ "period": "this_year" }` or `{ "last": 4, "unit": "quarter" }`) and has `has_signals`, true for the opportunities with at least one signal, so group by `has_signals` to compare influenced and not influenced opportunities. Add `compare: { "prior": "previous_period" }` or `{ "prior": "previous_year" }` to see how each changed from an earlier period.
 
 The analysis should consider the impact of marketing on both pipeline creation (opportunities created) and revenue (opportunities won). Ultimately we care most about what helps to drive revenue.
 

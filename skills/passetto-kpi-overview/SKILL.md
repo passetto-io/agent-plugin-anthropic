@@ -35,6 +35,8 @@ Before gathering data, call list_annotations for the company, filtered to the an
 
 This section defines each KPI and explains how it is calculated within the context of the GTM journey.
 
+Every KPI model takes a required `window`, the measured period, and applies it to the date property named in each definition below; do not filter that date property in `where`. Write the period as a predefined window where it fits (e.g. `{ "period": "quarter_to_date" }` or `{ "last": 1, "unit": "quarter" }` for last quarter), so the query follows the calendar. Pass `compare: { "prior": "previous_period" }` to get the prior period's value (`<measure>_prior`) and the relative change (`<measure>_change`) in the same query. The model's instructions describe the window and compare forms.
+
 ### Prospect Created Count
 
 **GTM Stage:** Prospecting
@@ -110,9 +112,8 @@ Calculate the average difference in days between the `record_created_date` and `
 ## Instructions
 
 1. Confirm inputs with the user.
-2. Measure each KPI defined in the Concepts section for the specified period.
-3. Measure the same KPIs for the prior period of the same length, so the specified period's results can be compared to the prior period.
-4. Measure each KPI over roughly eight historical periods of the specified time interval, ending with the specified period, to support a trend chart.
+2. Measure each KPI defined in the Concepts section with the specified period as its `window` and `compare: { "prior": "previous_period" }`, so each result includes the prior period's value and the change from it.
+3. Measure each KPI over roughly eight historical periods of the specified time interval, ending with the specified period, to support a trend chart: one query per KPI, with a window from the start of the earliest period to the end of the specified period, grouped by that interval of the KPI's date property (e.g. quarter of `close_date`), without compare.
 
 ## Output
 
@@ -120,7 +121,7 @@ For each KPI defined in the Concepts section, present:
 
 - The KPI value for the specified period.
 - How that value compares to the prior period (absolute and percentage change).
-- A simple chart plotting the KPI value across the historical periods gathered in step 4 of the Instructions.
+- A simple chart plotting the KPI value across the historical periods gathered in step 3 of the Instructions.
 
 Group the KPIs by GTM Stage (Prospecting, Closing) so the dashboard reads as a single view across the GTM journey.
 
