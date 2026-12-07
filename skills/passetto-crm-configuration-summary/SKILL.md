@@ -102,7 +102,6 @@ Measure the distribution of opportunity signals by key dimensions, producing sep
 
 - Signal Type
 - Channel
-- Source Entity
 - GTM Stage
 
 ### Opportunity Activities
