@@ -5,12 +5,12 @@ description: 'Measure the full set of GTM Factory KPIs across the Prospecting an
 
 # KPI - Overview
 
-This prompt measures key metrics across the entire GTM journey (Engagement, Prospecting, and Closing) in a single dashboard, allowing the user to drill down into specific KPIs by asking follow-up questions.
+This prompt measures the key metrics of the Prospecting and Closing stages of the GTM journey in a single dashboard, and lets the user drill into specific KPIs with follow-up questions.
 
 ## User Input
 
-- Time period for the analysis (e.g. last month, last quarter, this year, last year, etc.)
-- Any specific filters that should be applied to the analysis (e.g. GTM Line, Geography, etc.)
+- Time period for the analysis (e.g. last month, last quarter, this year, last year)
+- Any filters to apply to the analysis (e.g. GTM line, geography)
 
 ## Tools
 
@@ -18,11 +18,13 @@ Use the following tools in the Passetto MCP server to gather data for the analys
 
 - query with modelName prospect-count
 - query with modelName prospect-qualified-count
+- query with modelName prospect-created-to-qualified-rate
 - query with modelName prospect-closed-to-qualified-rate
 - query with modelName prospect-average-created-to-qualified-days
 - query with modelName prospect-average-created-to-first-activity-days
 - query with modelName opportunity-pipeline-created-count
 - query with modelName opportunity-pipeline-created-amount
+- query with modelName opportunity-created-to-won-rate
 - query with modelName opportunity-closed-won-count
 - query with modelName opportunity-closed-won-amount
 - query with modelName opportunity-closed-to-won-rate
@@ -31,102 +33,123 @@ Use the following tools in the Passetto MCP server to gather data for the analys
 
 Before gathering data, call list_annotations for the company, filtered to the analysis period (relevant_from LTE its last day and relevant_until GTE its first day), and account for those annotations (process changes, known data issues) when interpreting the results.
 
+When querying:
+
+- Count and sum with `measures` (count, count_distinct, sum, avg, median, min, max) and `groupBy`; never page through rows to count or total them.
+- For a trend, group by an interval of the date property (e.g. `{ "propertyName": "record_created_date", "interval": "month" }`) in one query, rather than one query per period.
+- Scope the signal attribution models (`opportunity-signals`, `prospect-signals`) with their `opportunity__` and `crm_prospect__` properties, not with an IN list of record ids.
+- Read rows only to show examples or single journeys, and pass `format: "csv"` when you need more than a page of them.
+- Run independent queries in parallel.
+- Durations (properties ending in `_duration` or `_seconds`) are in seconds; convert them to days for the reader.
+
 ## Concepts
 
-This section defines each KPI and explains how it is calculated within the context of the GTM journey.
+This section defines each KPI and the model that measures it. Every KPI model takes the measured period as its required `window` and applies it to the date property named in the definition. Pass `compare: { "prior": "previous_period" }` to get the prior period's value (`<measure>_prior`) and the relative change (`<measure>_change`) in the same query.
 
-Every KPI model takes a required `window`, the measured period, and applies it to the date property named in each definition below; do not filter that date property in `where`. Write the period as a predefined window where it fits (e.g. `{ "period": "quarter_to_date" }` or `{ "last": 1, "unit": "quarter" }` for last quarter), so the query follows the calendar. Pass `compare: { "prior": "previous_period" }` to get the prior period's value (`<measure>_prior`) and the relative change (`<measure>_change`) in the same query. The model's instructions describe the window and compare forms.
+The models that take a `window` (the KPI models and `opportunity-signal-influence`) apply it to their own date property, named in their instructions; do not filter that date in `where`. Write the period as a predefined window where it fits, so the query follows the calendar: `{ "last": 1, "unit": "quarter" }` for last quarter, `{ "period": "year_to_date" }` for this year to date, `{ "last": 12, "unit": "month" }` for the last 12 completed months. Use fixed days (`{ "start": "2026-07-01", "end": "2026-09-30" }`) for a named month, quarter or year. On the other models, filter the date property with a GTE and LTE pair of the window's first and last days: a date-only value stands for the whole UTC day.
 
 ### Prospect Created Count
 
 **GTM Stage:** Prospecting
 
-Count the number of prospects with a `stage_date_new` falling within the measured period. Use the `query` tool with the `prospect-count` model.
+The number of prospects with a `stage_date_new` in the measured period. Use the `prospect-count` model.
 
 ### Prospect Qualified Count
 
 **GTM Stage:** Prospecting
 
-Count the number of prospects with a `close_date` falling within the measured period, `is_closed` is true, and `is_qualified` is true. Use the `query` tool with the `prospect-qualified-count` model.
+The number of prospects with a `close_date` in the measured period that closed as qualified (`is_closed` and `is_qualified` true). Use the `prospect-qualified-count` model.
+
+### Prospect Created to Qualified Rate
+
+**GTM Stage:** Prospecting
+
+Of the prospects with a `stage_date_new` in the measured period, the share that have qualified so far. Prospects that are still open count in the denominator, so a recent period's rate rises as its prospects close. Use the `prospect-created-to-qualified-rate` model.
 
 ### Prospect Closed to Qualified Rate
 
 **GTM Stage:** Prospecting
 
-Calculate the ratio of the number of prospects with a `close_date` falling within the measured period, `is_closed` is true, and `is_qualified` is true to the total number of prospects with a `close_date` falling within the measured period and `is_closed` is true. Use the `query` tool with the `prospect-closed-to-qualified-rate` model.
+Of the prospects with a `close_date` in the measured period (`is_closed` true), the share that closed as qualified. Use the `prospect-closed-to-qualified-rate` model.
 
 ### Prospect Average Created to Qualified Days
 
 **GTM Stage:** Prospecting
 
-Calculate the average duration between the `stage_date_new` and `close_date` for prospects with a `close_date` falling within the measured period, `is_closed` is true, and `is_qualified` is true. Use the `query` tool with the `prospect-average-created-to-qualified-days` model.
+The average number of days from `stage_date_new` to `close_date` of the prospects with a `close_date` in the measured period that closed as qualified. Use the `prospect-average-created-to-qualified-days` model.
 
 ### Prospect Average Created to First Activity Days
 
 **GTM Stage:** Prospecting
 
-Calculate the average duration between the `stage_date_new` and the `first_activity_date` for prospects with a `stage_date_new` falling within the measured period. Use the `query` tool with the `prospect-average-created-to-first-activity-days` model.
+The average number of days from `stage_date_new` to `first_activity_date` of the prospects with a `stage_date_new` in the measured period. Use the `prospect-average-created-to-first-activity-days` model.
 
 ### Opportunity Pipeline Created Count
 
 **GTM Stage:** Closing
 
-Count the number of opportunities with a `record_created_date` falling within the measured period. Use the `query` tool with the `opportunity-pipeline-created-count` model.
+The number of opportunities with a `record_created_date` in the measured period. Use the `opportunity-pipeline-created-count` model.
 
 ### Opportunity Pipeline Created Amount
 
 **GTM Stage:** Closing
 
-Sum the `amount` of opportunities with a `record_created_date` falling within the measured period, converted to the company's primary currency. Use the `query` tool with the `opportunity-pipeline-created-amount` model.
+The sum of the `amount` of opportunities with a `record_created_date` in the measured period, converted to the company's currency. Use the `opportunity-pipeline-created-amount` model.
+
+### Opportunity Created to Won Rate
+
+**GTM Stage:** Closing
+
+Of the opportunities with a `record_created_date` in the measured period, the share that have closed as won so far. Opportunities that are still open count in the denominator, so a recent period's rate rises as its opportunities close. Use the `opportunity-created-to-won-rate` model.
 
 ### Opportunity Closed Won Count
 
 **GTM Stage:** Closing
 
-Count the number of opportunities with a `close_date` falling within the measured period, `is_closed` is true, and `is_won` is true. Use the `query` tool with the `opportunity-closed-won-count` model.
+The number of opportunities with a `close_date` in the measured period that closed as won (`is_closed` and `is_won` true). Use the `opportunity-closed-won-count` model.
 
 ### Opportunity Closed Won Amount
 
 **GTM Stage:** Closing
 
-Sum the `amount` of opportunities with a `close_date` falling within the measured period, `is_closed` is true, and `is_won` is true, converted to the company's primary currency. Use the `query` tool with the `opportunity-closed-won-amount` model.
+The sum of the `amount` of opportunities with a `close_date` in the measured period that closed as won, converted to the company's currency. Use the `opportunity-closed-won-amount` model.
 
 ### Opportunity Closed to Won Rate
 
 **GTM Stage:** Closing
 
-Divide the number of opportunities with a `close_date` falling within the measured period, `is_closed` is true, and `is_won` is true by the total number of opportunities with a `close_date` falling within the measured period and `is_closed` is true. Use the `query` tool with the `opportunity-closed-to-won-rate` model.
+Of the opportunities with a `close_date` in the measured period (`is_closed` true), the share that closed as won. Use the `opportunity-closed-to-won-rate` model.
 
 ### Opportunity Average Closed Won Amount
 
 **GTM Stage:** Closing
 
-Average the converted amount of opportunities with a `close_date` falling within the measured period, `is_closed` is true, and `is_won` is true. Use the `query` tool with the `opportunity-average-won-amount` model.
+The average converted amount of the opportunities with a `close_date` in the measured period that closed as won. Use the `opportunity-average-won-amount` model.
 
 ### Opportunity Average Created to Won Days
 
 **GTM Stage:** Closing
 
-Calculate the average difference in days between the `record_created_date` and `close_date` for opportunities with a `close_date` falling within the measured period, `is_closed` is true, and `is_won` is true. Use the `query` tool with the `opportunity-average-created-to-won-days` model.
+The average number of days from `record_created_date` to `close_date` of the opportunities with a `close_date` in the measured period that closed as won. Use the `opportunity-average-created-to-won-days` model.
 
 ## Instructions
 
 1. Confirm inputs with the user.
-2. Measure each KPI defined in the Concepts section with the specified period as its `window` and `compare: { "prior": "previous_period" }`, so each result includes the prior period's value and the change from it.
-3. Measure each KPI over roughly eight historical periods of the specified time interval, ending with the specified period, to support a trend chart: one query per KPI, with a window from the start of the earliest period to the end of the specified period, grouped by that interval of the KPI's date property (e.g. quarter of `close_date`), without compare.
+2. For each KPI, run one trend query: a window from the start of the seventh period before the specified one to the end of the specified period (eight periods of the specified interval, e.g. eight quarters), grouped by that interval of the KPI's date property (e.g. quarter of `close_date`), with any filters. Run the queries in parallel.
+3. When the specified period is one whole month, quarter or year, the last bucket of each trend query is the KPI's value and the bucket before it the prior period's value: compute the change from them, and run no further query. When it is a to-date period (e.g. quarter to date), the prior bucket is a whole period and not comparable, so also query each KPI over the specified period as its `window` with `compare: { "prior": "previous_period" }`, which compares with the same number of days of the period before.
 
 ## Output
 
 For each KPI defined in the Concepts section, present:
 
 - The KPI value for the specified period.
-- How that value compares to the prior period (absolute and percentage change).
-- A simple chart plotting the KPI value across the historical periods gathered in step 3 of the Instructions.
+- How that value compares with the prior period (absolute and percentage change).
+- A simple chart of the KPI across the eight periods of the trend query.
 
-Group the KPIs by GTM Stage (Prospecting, Closing) so the dashboard reads as a single view across the GTM journey.
+Group the KPIs by GTM stage (Prospecting, Closing) so the dashboard reads as a single view across the GTM journey. Note on the two created-to rates that recent periods are still maturing.
 
 ## Notes
 
-When filtering by "New Business" GTM line, include prospects and opportunities where `gtm_line_id` is 'UNCLASSIFIED'. Without more information, we assume a prospect or opportunity likely represents new business.
+When filtering by the New Business GTM line, include records whose `gtm_line_id` is UNCLASSIFIED too: without more information, an unclassified prospect or opportunity most likely represents new business.
 
-Not all users will have permissions to access prospect-related or opportunity-related data. Calling related tools may result in a permissions error and/or no results.
+Not every company has prospects configured, and not every user may view prospect data, so prospect models can return a permissions error or no rows. Say so in the output rather than leaving the section out silently.

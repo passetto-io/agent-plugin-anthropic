@@ -11,8 +11,8 @@ The audience is a marketing leader who is interested in understanding how their 
 
 ## User Input
 
-- Time period for the analysis
-- Any specific GTM line(s) to focus on
+- Time period for the analysis (e.g. last quarter, this year to date, the last 12 months, Q3 2026)
+- GTM line(s) to focus on, if any (e.g. New Business)
 
 ## Tools
 
@@ -21,14 +21,37 @@ Use the following tools in the Passetto MCP server to gather data for the analys
 - read_setting
 - list_segment_settings
 - read_segment_setting
-- query
+- query with modelName opportunity-pipeline-created-count
+- query with modelName opportunity-contact-coverage
+- query with modelName opportunities
+- query with modelName opportunity-signals
+- query with modelName signals
 - model_metadata
 
 Before gathering data, call list_annotations for the company, filtered to the analysis period (relevant_from LTE its last day and relevant_until GTE its first day), and account for those annotations (process changes, known data issues) when interpreting the results.
 
+When querying:
+
+- Count and sum with `measures` (count, count_distinct, sum, avg, median, min, max) and `groupBy`; never page through rows to count or total them.
+- For a trend, group by an interval of the date property (e.g. `{ "propertyName": "record_created_date", "interval": "month" }`) in one query, rather than one query per period.
+- Scope the signal attribution models (`opportunity-signals`, `prospect-signals`) with their `opportunity__` and `crm_prospect__` properties, not with an IN list of record ids.
+- Read rows only to show examples or single journeys, and pass `format: "csv"` when you need more than a page of them.
+- Run independent queries in parallel.
+- Durations (properties ending in `_duration` or `_seconds`) are in seconds; convert them to days for the reader.
+
 ## Concepts
 
-When working with GTM Stage, order them as follows: "Engagement", "Prospecting", "Closing".
+Every signal in a prospect or opportunity journey falls in one of three GTM stages, always presented in this order:
+
+1. Engagement: before a prospect or opportunity was created.
+2. Prospecting: during a prospecting cycle, before the opportunity was created.
+3. Closing: after the opportunity was created, until it closed.
+
+Filter on `gtm_stage_id` (ENGAGEMENT, PROSPECTING or CLOSING) and group by `gtm_stage__name`.
+
+The models that take a `window` (the KPI models and `opportunity-signal-influence`) apply it to their own date property, named in their instructions; do not filter that date in `where`. Write the period as a predefined window where it fits, so the query follows the calendar: `{ "last": 1, "unit": "quarter" }` for last quarter, `{ "period": "year_to_date" }` for this year to date, `{ "last": 12, "unit": "month" }` for the last 12 completed months. Use fixed days (`{ "start": "2026-07-01", "end": "2026-09-30" }`) for a named month, quarter or year. On the other models, filter the date property with a GTE and LTE pair of the window's first and last days: a date-only value stands for the whole UTC day.
+
+The opportunity KPI models (e.g. `opportunity-pipeline-created-count`) take every `opportunities` property as a filter or group, including the record summaries `has_signals`, `has_activities` and the account segments (`account__market_segment`, `account__geographic_segment`, `account__industry_segment`), so each coverage figure below is one grouped query.
 
 ## Instructions
 
@@ -52,7 +75,7 @@ If a property mapping setting is not mapped, no need to mention it.
 
 Summarize the rules that are used to classify opportunities by GTM line, from read_setting with the name opportunity_gtm_line_rules. If the rules reference a record id, such as opportunity_record_id, attempt to retrieve the human-readable name for that record and include it in the summary.
 
-Summarize opportunity counts for the relevant GTM lines for the specified analysis time period. Include a top-level count as well as a monthly breakdown. If the user has specific GTM lines of interest, focus the summary on those lines.
+Summarize opportunity counts for the relevant GTM lines for the specified analysis time period, with a top-level count and a monthly breakdown: one `opportunity-pipeline-created-count` query with the period as its `window`, grouped by `gtm_line__name` and the month of `record_created_date`. If the user has specific GTM lines of interest, focus the summary on those lines.
 
 If there are many opportunities in the "UNCLASSIFIED" GTM line, you may attempt to determine why these are not classified.
 
@@ -66,9 +89,9 @@ For each segment setting, summarize the following:
 - The entity to which the segment is associated.
 - A summary of the rules that drive each individual segment grouping.
 
-Summarize counts of how the entity records are distributed across segment groupings.
+Summarize counts of how the entity records are distributed across segment groupings, with a count grouped by the segment property on the entity's model.
 
-If there are segment settings for the account entity, also summarize counts of how opportunities are distributed across the account segments.
+If there are segment settings for the account entity, also summarize counts of how the opportunities created in the period are distributed across the account segments: `opportunity-pipeline-created-count` grouped by `account__market_segment`, `account__geographic_segment`, `account__industry_segment` or `account__segments`.
 
 The following segment names will correspond to a specific property on the related entity:
 
@@ -91,34 +114,24 @@ Measure the opportunity contact coverage: the percentage of the opportunities cr
 
 ### Opportunity Signals
 
-Measure the opportunity signal coverage, detailing the percentage of opportunities that have at least one signal associated. Use the `signal_full_path_count` property on the opportunity entity to determine the number of signals associated with each opportunity. Also look at the `signal_{gtm_stage}_count` properties to determine the number of signals associated with each GTM stage for each opportunity.
+Measure the opportunity signal coverage: the percentage of the opportunities created in the period that have at least one signal.
 
-- Measure the percentage of opportunities that have at least one signal associated.
-- If the analysis is relevant to more than one GTM line, break this out by opportunity GTM line to provide insight into how signal coverage varies across different GTM lines.
-- Review coverage trends over the specified analysis period to identify any patterns or changes in signal coverage over time based on opportunity created date.
-- Measure average and/or median to understand the typical level of signal coverage across opportunities.
+- Measure the percentage with `opportunity-pipeline-created-count` grouped by `has_signals`.
+- If the analysis is relevant to more than one GTM line, group by `gtm_line__name` and `has_signals` to show how signal coverage varies across GTM lines.
+- Group by the month (or quarter, for a long period) of `record_created_date` and `has_signals` to identify patterns or changes in signal coverage over time.
+- Measure the average and median of `signal_full_path_count`, and of `signal_engagement_count`, `signal_prospecting_count` and `signal_closing_count`, with the `opportunities` model for the same opportunities, to understand the typical number of signals per opportunity and per GTM stage.
 
-Measure the distribution of opportunity signals by key dimensions, producing separate summaries for each dimension. Focus on signals associated with opportunities created within the analysis period.
-
-- Signal Type
-- Channel
-- GTM Stage
+Measure the distribution of opportunity signals by key dimensions, producing separate summaries for each dimension: `opportunity-signals` filtered by `opportunity__record_created_date` in the period, with a count grouped by each of `signal__signal_type__name` (Signal Type), `signal__channel__name` (Channel) and `gtm_stage__name` (GTM Stage).
 
 ### Opportunity Activities
 
-Measure the opportunity activity coverage, detailing the percentage of opportunities that have at least one activity associated. Use the `activity_count` property on the opportunity entity to determine the number of activities associated with each opportunity.
+Measure the opportunity activity coverage: the percentage of the opportunities created in the period that have at least one activity.
 
-- Measure the percentage of opportunities that have at least one activity associated.
-- If the analysis is relevant to more than one GTM line, break this out by opportunity GTM line to provide insight into how activity coverage varies across different GTM lines.
-- Review coverage trends over the specified analysis period to identify any patterns or changes in activity coverage over time based on opportunity created date.
-- Measure average and/or median to understand the typical level of activity coverage across opportunities.
+- Measure the percentage with `opportunity-pipeline-created-count` grouped by `has_activities`.
+- If the analysis is relevant to more than one GTM line, group by `gtm_line__name` and `has_activities` to show how activity coverage varies across GTM lines.
+- Group by the month (or quarter, for a long period) of `record_created_date` and `has_activities` to identify patterns or changes in activity coverage over time.
+- Measure the average and median of `activity_count` with the `opportunities` model for the same opportunities, to understand the typical number of activities per opportunity.
 
 ### Signals
 
-Measure the distribution of signals by key dimensions, producing separate summaries for each dimension.
-
-- Signal Type
-- Channel
-- Source Entity
-
-Focus on signals with a signal date within the analysis period.
+Measure the distribution of signals by key dimensions, producing separate summaries for each dimension: `signals` filtered by `signal_date` in the period, with a count grouped by each of `signal_type__name` (Signal Type), `channel__name` (Channel) and `source_entity` (Source Entity).

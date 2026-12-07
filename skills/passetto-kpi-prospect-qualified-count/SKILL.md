@@ -5,12 +5,12 @@ description: 'Measure the KPI for count of prospects qualified in a period, anal
 
 # KPI - Prospect Qualified Count
 
-This KPI measures the count of prospects qualified in the period. Used to understand overall volume of prospects that are qualifying to opportunities.
+This KPI measures the count of prospects qualified in the period, to understand the overall volume of prospects that qualify to opportunities.
 
 ## User Input
 
 - The time interval for the analysis (month, quarter, year)
-- The specific instance of the specified time interval (e.g. last month, this year, January 2026, etc.)
+- The specific instance of the time interval (e.g. last month, this year, January 2026)
 - Any additional filters or criteria
 
 ## Tools
@@ -18,77 +18,91 @@ This KPI measures the count of prospects qualified in the period. Used to unders
 Use the following tools in the Passetto MCP server to gather data for the analysis:
 
 - query with modelName prospect-qualified-count
+- query with modelName prospect-closed-to-qualified-rate
+- query with modelName prospect-average-created-to-qualified-days
+- query with modelName prospect-average-created-to-first-activity-days
 - query with modelName prospects
 - query with modelName prospect-signals
 
 Before gathering data, call list_annotations for the company, filtered to the analysis period (relevant_from LTE its last day and relevant_until GTE its first day), and account for those annotations (process changes, known data issues) when interpreting the results.
 
+When querying:
+
+- Count and sum with `measures` (count, count_distinct, sum, avg, median, min, max) and `groupBy`; never page through rows to count or total them.
+- For a trend, group by an interval of the date property (e.g. `{ "propertyName": "record_created_date", "interval": "month" }`) in one query, rather than one query per period.
+- Scope the signal attribution models (`opportunity-signals`, `prospect-signals`) with their `opportunity__` and `crm_prospect__` properties, not with an IN list of record ids.
+- Read rows only to show examples or single journeys, and pass `format: "csv"` when you need more than a page of them.
+- Run independent queries in parallel.
+- Durations (properties ending in `_duration` or `_seconds`) are in seconds; convert them to days for the reader.
+
 ## Concepts
 
-Count the number of prospects where the `close_date` is in the specified time period, and `is_qualified` is true, applying any additional filters or criteria as needed. Using the `query` tool in Passetto, query the `prospect-qualified-count` model with the specified time period and any additional filters or criteria. The output is an integer that represents the total number of prospects qualified within the specified time period.
+The KPI counts the prospects whose `close_date` falls in the period and that closed as qualified (`is_qualified` true), with any additional filters. Query the `prospect-qualified-count` model with the period as its `window`, which it applies to `close_date`.
 
-The `prospect-qualified-count` model takes the period as its required `window`, applied to `close_date`; do not filter `close_date` in `where`. Write the period as a predefined window where it fits (e.g. `{ "period": "month_to_date" }`, or `{ "last": 1, "unit": "month" }` for last month), or as fixed days (`{ "start": "2026-01-01", "end": "2026-01-31" }`) for a named month, quarter or year.
+The models that take a `window` (the KPI models and `opportunity-signal-influence`) apply it to their own date property, named in their instructions; do not filter that date in `where`. Write the period as a predefined window where it fits, so the query follows the calendar: `{ "last": 1, "unit": "quarter" }` for last quarter, `{ "period": "year_to_date" }` for this year to date, `{ "last": 12, "unit": "month" }` for the last 12 completed months. Use fixed days (`{ "start": "2026-07-01", "end": "2026-09-30" }`) for a named month, quarter or year. On the other models, filter the date property with a GTE and LTE pair of the window's first and last days: a date-only value stands for the whole UTC day.
+
+Related KPI models answer the questions below in one grouped query each, and take every `prospects` property as a filter or group (e.g. `prospect_trigger_type__name`, `has_signals_engagement`, `has_signals_prospecting`, `has_activities`, `owner__department__name`, `owner__team_member_function__name`):
+
+- `prospect-closed-to-qualified-rate`: of the prospects closed in the window, the share qualified (the qualification rate).
+- `prospect-average-created-to-qualified-days`: the average days from creation to close of the prospects qualified in the window.
+- `prospect-average-created-to-first-activity-days`: the average days from creation to the first logged activity of the prospects created in the window (it applies the window to `stage_date_new`).
+
+Every signal in a prospect or opportunity journey falls in one of three GTM stages, always presented in this order:
+
+1. Engagement: before a prospect or opportunity was created.
+2. Prospecting: during a prospecting cycle, before the opportunity was created.
+3. Closing: after the opportunity was created, until it closed.
+
+Filter on `gtm_stage_id` (ENGAGEMENT, PROSPECTING or CLOSING) and group by `gtm_stage__name`.
+
+The `prospects` model records, for each prospect, `stage_prospecting_duration` (seconds in the Prospecting stage: to the close date once closed, to the time of the query while open), `disqualified_reason`, `has_activities` and its signal summary (`has_signals_prospecting`, `signal_prospecting_count`). The `prospect-signals` model has one row per signal attributed to a prospect; scope it with `crm_prospect__close_date`, `crm_prospect__is_closed` and `crm_prospect__is_qualified`, and apply the other filters of the KPI through its `crm_prospect__` properties (a GTM line with `crm_prospect__gtm_line_id`).
 
 ## Instructions
 
 1. Confirm inputs with the user.
-2. Query the `prospect-qualified-count` model with the specified time period as its `window`, `compare: { "prior": "previous_period" }`, and any additional filters or criteria, to calculate the KPI value and its change from the period before.
-3. Analyze the trend over time by plotting the KPI for historical periods of the specified time interval: query a window from the start of the earliest period to the end of the specified period, grouped by that interval of `close_date`, without compare. Prefer 8 or more data points, including the specified period. Look for patterns, seasonality, or any significant changes in volume.
-4. Perform the exploratory analysis described in the Output section to understand the factors that influence the KPI.
+2. Query `prospect-qualified-count` with the period as its `window`, `compare: { "prior": "previous_period" }` and any filters, for the KPI value and its change from the period before.
+3. Analyze the trend: query `prospect-qualified-count` over a window from the start of the earliest period to the end of the specified period, grouped by the interval of `close_date`, without compare. Prefer 8 or more data points, including the specified period. Look for patterns, seasonality and significant changes in volume.
+4. Explore the factors described in the Output section, each with the grouped queries it names, using the same window and filters.
 
 ## Output
 
 Present the KPI value for the specified period, the trend analysis, and the exploratory analysis described below.
 
-### What has triggered the creation of prospects?
+### What triggered the qualified prospects?
 
-Analyze the trigger types to which the qualified prospects are associated. The `prospect-qualified-count` model can be used, grouping by the `prospect_trigger_type_id` property.
-
-Look to identify any trends or patterns in the triggers that lead to prospect qualification, including a change in the mix of trigger types over time.
+The trigger types of the qualified prospects: `prospect-qualified-count` grouped by `prospect_trigger_type__name`, with compare, and in the trend query grouped by the interval and `prospect_trigger_type__name` for the change in mix over time.
 
 ### How long does it take to qualify prospects?
 
-Analyze the duration from prospect creation to qualification. The `prospects` model includes a `stage_prospecting_duration` property that can be used to estimate the time spent in the prospecting stage prior to qualification. It runs to the close date for a closed prospect, and to the time of the query for an open one, so filter to closed prospects (`is_closed`) when measuring the time to qualification.
-
-Look to identify any trends or patterns in the time it takes for prospects to become qualified.
-
-It may be helpful to look at differences in the prospecting stage duration between prospects that are qualified and those that are disqualified.
+`prospect-average-created-to-qualified-days` with compare, grouped by `prospect_trigger_type__name`. For the median and the comparison with disqualified prospects, the median and average of `stage_prospecting_duration` on `prospects` with `close_date` in the period and `is_closed` true, grouped by `is_qualified`.
 
 ### What percentage of closed prospects are qualified?
 
-Analyze the proportion of closed prospects that have been qualified. Use the `prospects` model to identify prospects with `is_closed` set to true and determine the percentage of those that have `is_qualified` set to true.
+`prospect-closed-to-qualified-rate` with compare, grouped by `prospect_trigger_type__name`, and by the interval of `close_date` over the trend window. Are there notable differences between trigger types?
 
-Look to identify any trends or patterns in the qualification rate of closed prospects over time. Are there any notable differences between trigger types?
+### How many prospects have signals in the Prospecting stage?
 
-### How many prospects have signals in the prospecting stage?
-
-Analyze the percentage of prospects that have signals in the prospecting stage. Measure the mix of signal types and channels that drive these engagement stage signals.
-
-Look to identify any trends or patterns in prospecting signal coverage over time.
+The share of qualified prospects with Prospecting signals: `prospect-qualified-count` grouped by `has_signals_prospecting`, with compare. The mix of signal types and channels behind those signals: `prospect-signals` filtered by `gtm_stage_id` PROSPECTING, `crm_prospect__close_date` in the period and `crm_prospect__is_qualified` true, grouped by `signal__signal_type__name` and by `signal__channel__name`, with `count_distinct` of `prospect_record_id`.
 
 ### How long does it take for the first activity to be logged after prospect creation?
 
-Analyze the time it takes for the first activity to be logged after a prospect is created. The `prospects` model includes a `new_to_first_activity_duration` property that represents the duration from prospect creation to the first logged activity.
+`prospect-average-created-to-first-activity-days` over the same window (which it applies to `stage_date_new`), grouped by `prospect_trigger_type__name` and by `is_qualified`.
 
-Look to identify any trends or patterns in the time it takes for the first activity to be logged after prospect creation.
-
-- Does this duration vary based on trigger types?
-- Does the duration impact the likelihood of a prospect becoming qualified?
-- Are there qualified prospects without any logged activities?
-- What percentage of disqualified prospects have logged activities?
+- Does the time to first activity vary by trigger type?
+- Does it relate to whether a prospect qualifies?
+- Are there qualified prospects without any logged activity? (`prospect-qualified-count` grouped by `has_activities`.)
+- What share of disqualified prospects have logged activities? (`prospects` with `close_date` in the period, `is_closed` true and `is_qualified` false, counted by `has_activities`.)
 
 ### Why are prospects being disqualified?
 
-Analyze the reasons why prospects are being disqualified. Use the `prospects` model to identify prospects with `is_closed` set to true and `is_qualified` set to false, and examine the `disqualified_reason` property.
-
-Look to identify any trends or patterns in the disqualification reasons over time. Are there specific trigger types or stages that are more prone to disqualification?
+On `prospects` with `close_date` in the period, `is_closed` true and `is_qualified` false, the count grouped by `disqualified_reason`, and by `disqualified_reason` and `prospect_trigger_type__name`. Look for trends in the reasons over time (group by the interval of `close_date` over the trend window).
 
 ### What factors influence prospect qualification outcomes?
 
-Identify whether any specific factors have a positive or negative influence on prospect outcomes (qualified, disqualified). Look at trigger type, engagement stage signal coverage, prospecting stage signal coverage, new-to-first-activity time, and prospect ownership (user, department, function).
+Whether a factor raises or lowers the qualification rate: `prospect-closed-to-qualified-rate` with the period as its window, one query per factor, grouped by `prospect_trigger_type__name`, `has_signals_engagement`, `has_signals_prospecting`, `has_activities`, `owner__department__name` and `owner__team_member_function__name`. Compare each group's rate with the overall rate.
 
 ## Notes
 
-Not all users will have permissions to access prospect-related data. Calling prospect-related tools may result in a permissions error and/or no results.
+When filtering by the New Business GTM line, include records whose `gtm_line_id` is UNCLASSIFIED too: without more information, an unclassified prospect or opportunity most likely represents new business.
 
-When filtering by "New Business" GTM line, include prospects where `gtm_line_id` is 'UNCLASSIFIED'. Without more information, we assume a prospect likely represents new business.
+Not every company has prospects configured, and not every user may view prospect data, so prospect models can return a permissions error or no rows. Say so in the output rather than leaving the section out silently.

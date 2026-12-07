@@ -5,93 +5,126 @@ description: 'Analyze the mix of signal types and channels within each GTM stage
 
 # Opportunity Journey Signal Mix
 
-The objective is to understand how different signal types and channels contribute to the overall opportunity journey. Each signal within an opportunity journey falls into one of three GTM stages: Engagement, Prospecting, Closing. We want to know which signal types and channels are most common at each stage.
+The objective is to understand how different signal types and channels contribute to the opportunity journey. Each signal in an opportunity journey falls in one of three GTM stages: Engagement, Prospecting, Closing. We want to know which signal types, channels and campaigns are most common at each stage.
 
 ## User Input
 
-- Time period for the analysis (e.g., last 30 days, last quarter)
-- GTM Line(s) to focus on (e.g., New Business, Existing Business)
-- Opportunity outcome (Closed Won, Closed Lost, All Closed)
+- Time period for the analysis (e.g. last quarter, this year to date, the last 12 months, Q3 2026)
+- GTM line(s) to focus on, if any (e.g. New Business)
+- Opportunity outcome (Closed Won, Closed Lost or all closed)
 
 ## Tools
 
 Use the following tools in the Passetto MCP server to gather data for the analysis:
 
+- read_setting with name attribution_path
 - query with modelName opportunities
 - query with modelName opportunity-signals
-- query with modelName signals
-- read_setting with name attribution_path
+- query with modelName opportunity-signal-influence
 
 Before gathering data, call list_annotations for the company, filtered to the analysis period (relevant_from LTE its last day and relevant_until GTE its first day), and account for those annotations (process changes, known data issues) when interpreting the results.
 
+When querying:
+
+- Count and sum with `measures` (count, count_distinct, sum, avg, median, min, max) and `groupBy`; never page through rows to count or total them.
+- For a trend, group by an interval of the date property (e.g. `{ "propertyName": "record_created_date", "interval": "month" }`) in one query, rather than one query per period.
+- Scope the signal attribution models (`opportunity-signals`, `prospect-signals`) with their `opportunity__` and `crm_prospect__` properties, not with an IN list of record ids.
+- Read rows only to show examples or single journeys, and pass `format: "csv"` when you need more than a page of them.
+- Run independent queries in parallel.
+- Durations (properties ending in `_duration` or `_seconds`) are in seconds; convert them to days for the reader.
+
 ## Concepts
 
-A signal is associated to an opportunity based on the contacts associated with the opportunity. Depending on the `attribution_path` setting for the company, contacts are identified either by direct contact->opportunity association, or by contact->account association for the account associated to the opportunity.
+A signal is attributed to an opportunity through the contacts associated with the opportunity. Depending on the company's `attribution_path` setting, those are the contacts associated with the opportunity directly, or the contacts of the opportunity's account.
 
-The GTM stage represents where in the opportunity journey the signal occurred:
+Every signal in a prospect or opportunity journey falls in one of three GTM stages, always presented in this order:
 
-- Engagement: The signal occurred before a prospect or opportunity was created.
-- Prospecting: The signal occurred during a prospecting cycle before the opportunity is created.
-- Closing: The signal occurred after the opportunity was created and before the opportunity is closed.
+1. Engagement: before a prospect or opportunity was created.
+2. Prospecting: during a prospecting cycle, before the opportunity was created.
+3. Closing: after the opportunity was created, until it closed.
 
-By looking at the mix of signal types and channels within a stage, and then the mix of stages for each signal type and channel, we can identify patterns and trends that inform GTM strategy and resource allocation.
+Filter on `gtm_stage_id` (ENGAGEMENT, PROSPECTING or CLOSING) and group by `gtm_stage__name`.
+
+A signal is one interaction a person had with the company: a page view, a form submission, an event registration or attendance, an email click, and so on. Attribution connects a signal to the prospects and opportunities whose journeys it is part of.
+
+Each signal has a signal type, and may have a channel and a campaign:
+
+- Every signal has a signal type.
+- A signal without a channel has the channel "UNCLASSIFIED". Many unclassified signals usually mean incomplete tracking data, which is an opportunity to improve marketing execution or tracking.
+- A signal without a campaign has an empty campaign name. Some signal types and channels are expected to have no campaign, since not every interaction comes from a campaign.
+
+On `signals` these are `signal_type_id` / `signal_type__name`, `channel_id` / `channel__name` and `campaign_name`; on `prospect-signals`, `opportunity-signals` and `opportunity-signal-influence` the same properties carry the `signal__` prefix (e.g. `signal__channel__name`). Signal type ids are opaque, so group by both the id and the name, and filter on the id found that way.
+
+The `opportunity-signals` model has one row per signal attributed to an opportunity. Measure the mix with aggregate queries on it, scoped to the opportunities analyzed with the `opportunity__` properties: `opportunity__close_date` in the period, `opportunity__is_closed` true, `opportunity__is_won` for the outcome, and `opportunity__gtm_line_id`. Its milestone flags mark the signals at specific points of each journey: `is_first_touch`, `stage_engagement_last_touch` and `stage_prospecting_last_touch`.
+
+The `opportunities` model summarizes each opportunity's signals on the record (`has_signals`, `signal_full_path_count`, `signal_engagement_count`, `signal_prospecting_count`, `signal_closing_count`), so there is no need to read signal rows to count them per opportunity.
+
+The `opportunity-signal-influence` model measures, in one query, how each slice of signals influenced the opportunities created or closed in a `window`. Group by the signal properties that slice the signals, such as `signal__channel__name`, `signal__signal_type__name`, `signal__campaign_name`, `signal__form_type__name`, `signal__event_type__name` or `gtm_stage__name`. Each row returns:
+
+- `signal_count`: the slice's signals dated in the window, attributed to an opportunity or not. It is null on rows grouped by `gtm_stage__name` and on every row when a condition names `gtm_stage_id`, because the stage belongs to a signal's attribution, not to the signal.
+- `new_opportunity_count` and `new_pipeline_amount`: the opportunities created in the window that the slice's signals influenced before they were created (Engagement or Prospecting stage).
+- `closed_opportunity_count`, `won_opportunity_count`, `won_amount` and `win_rate`: the opportunities closed in the window that the slice's signals influenced anywhere in their journey.
+
+The response also returns, once beside the rows, a `baseline` object with the same figures for every opportunity created or closed in the window, influenced or not (`baseline_new_opportunity_count`, `baseline_new_pipeline_amount`, `baseline_closed_opportunity_count`, `baseline_won_opportunity_count`, `baseline_won_amount`, `baseline_win_rate`), and the window's days (`window_start`, `window_end`). The share of pipeline and revenue influenced, and the win rate of influenced against all closed opportunities, come from a row and the baseline.
+
+Each opportunity counts once per row. Rows come with subtotals: `grouping_level` is the number of groupBy properties a row is grouped by, and `grouping_level` 0 is the total row, with each opportunity counted once across every slice. Opportunity counts and amounts do not add up across the rows of one level, because an opportunity influenced by two channels counts in both; use the level above or the total row for deduplicated figures. Filter on `opportunity__` properties (e.g. `opportunity__gtm_line_id`) to choose the opportunities measured and the baseline, and on signal properties (e.g. `signal__channel_id`, `gtm_stage_id`) to choose the signals. Rows are ordered by `grouping_level` first, so ordering by a measure (e.g. `won_amount` descending) with a `limit` keeps the total row, every row of the first level and the top rows of the next. Many slices have signals in the window but influenced no opportunity, and their rows carry only a `signal_count`: pass `influencedOnly: true` to leave them out, which keeps the total row and its figures unchanged. The model has no `compare`: to compare periods, run the same query once for each window. Its instructions in `model_metadata` describe the rest.
 
 ## Instructions
 
 1. Confirm inputs with the user.
-2. Read the company settings to understand the attribution path and other relevant configurations: read_setting with the name attribution_path, and without a name to list the others.
-3. Query the opportunities model to get the relevant opportunities based on the user input.
-4. Query the opportunity-signals model to get the signals associated with the opportunities.
-5. Analyze the mix of GTM stages, signal types, and channels to identify patterns and trends.
-6. Summarize the findings into a concise set of charts and visualizations, aligning with the instructions in the Output section.
+2. Read the company's attribution path: read_setting with the name attribution_path.
+3. Measure the summary metrics on `opportunities`, filtered by `close_date` in the period, `is_closed` true, the outcome (`is_won`) and the GTM line(s): the count of opportunities and the share with `has_signals` (grouped by `has_signals`), and the average and median of `signal_full_path_count` and of each stage's count.
+4. Measure the mix on `opportunity-signals`, with the same opportunities selected by the `opportunity__` properties, in one query per breakdown: the count of signals grouped by `gtm_stage__name` and `signal__signal_type__name`; by `gtm_stage__name` and `signal__channel__name`; and by `gtm_stage__name` and `signal__campaign_name`. Add `count_distinct` of `opportunity_record_id` to each, for the opportunities each slice reached.
+5. For page views, forms and events, the top values in each stage: the same query filtered to the signal type and grouped by `gtm_stage__name` and `signal__visit_page_url`, `signal__form_name` or `signal__event_name`, ordered by count descending with a limit.
+6. For the milestones, the same breakdowns filtered by `is_first_touch`, `stage_engagement_last_touch` or `stage_prospecting_last_touch` true, grouped by `signal__signal_type__name` and by `signal__campaign_name`.
+7. For the most influential channel and campaign, `opportunity-signal-influence` with the period as its `window`, filtered by `opportunity__gtm_line_id` only (the window sets the close date and outcome), grouped by `signal__channel__name` and by `signal__campaign_name`: `closed_opportunity_count` (or `won_opportunity_count`, for won opportunities) counts each opportunity once per slice.
+8. For the success paths, pick a few won opportunities (e.g. the largest, from `opportunities`) and read their journeys from `opportunity-signals` filtered by their `opportunity_record_id`.
 
-Filter opportunities and opportunity signals based on GTM Line, Is Closed, Is Won, and Close Date.
-
-Never include open opportunities (Is Closed = false) because the "Closing" GTM stage is still in progress.
+Never include open opportunities (`is_closed` false): their Closing stage is still in progress.
 
 ## Output
 
-Use these guidelines to direct how to present the findings to the user.
+Use these guidelines to present the findings.
 
 ### Summary Metrics
 
-Calculate and display the following top-level metrics based on the provided filter context:
+Calculate and display the following top-level metrics for the opportunities analyzed:
 
-- Opportunities: Count of opportunities relevant to the analysis.
-- Signals per opportunity: Average and median count of signals per opportunity.
-- Share of signals during Engagement Stage: Percent of signals that occur in the Engagement stage.
-- Opportunities with a signal: Percent of opportunities with signals.
-- Most influential channel: The most influential channel by opportunity count. Do not consider "Unclassified".
-- Most influential campaign: The most influential campaign by opportunity count. Do not consider empty values.
+- Opportunities: count of opportunities analyzed.
+- Signals per opportunity: average and median count of signals per opportunity.
+- Share of signals in the Engagement stage: percent of signals that occur in the Engagement stage.
+- Opportunities with a signal: percent of opportunities with signals.
+- Most influential channel: the channel that influenced the most opportunities, ignoring "Unclassified".
+- Most influential campaign: the campaign that influenced the most opportunities, ignoring empty values.
 
 ### Signal Types by GTM Stage
 
-Visualize the distribution of signal types across the different GTM stages. Generate a table that includes counts and percentages to highlight the relative importance of each signal type within each stage. Orient the table with rows for each signal type, and columns for each GTM stage. In the far-right column of each row, use a stacked bar to visually represent the proportions within each stage.
+Visualize the distribution of signal types across the GTM stages. Generate a table with counts and percentages that shows the relative importance of each signal type within each stage, with a row for each signal type and a column for each GTM stage. In the far-right column of each row, use a stacked bar to show the proportions across stages.
 
-For page view signals, measure the top pages in each GTM stage.
-
-For form submission signals, measure the top forms in each GTM stage.
-
-For event signals, measure the top events in each GTM stage.
+For page view signals, show the top pages in each GTM stage. For form submission signals, the top forms in each GTM stage. For event signals, the top events in each GTM stage.
 
 ### Channels by GTM Stage
 
-Visualize the distribution of channels across the different GTM stages. Generate a table that includes counts and percentages to highlight the relative importance of each channel within each GTM stage. Orient the table with rows for each channel, and columns for each GTM stage. In the far-right column of each row, use a stacked bar to visually represent the proportions within each stage.
+Visualize the distribution of channels across the GTM stages, in a table like the signal types table: counts and percentages, a row for each channel, a column for each GTM stage, and a stacked bar in the far-right column.
 
 ### Campaigns by GTM Stage
 
-Measure the most influential campaigns that are driving the signal types and channels across the different GTM stages. Generate a table showing the top campaigns (up to 10) that are driving the signals in each GTM stage. For each listed campaign, measure the count of signals, and the percentage of all relevant signals. Also include the top signal type and top channel for that campaign.
+Show the top campaigns (up to 10) driving the signals in each GTM stage. For each, give the count of signals, the percentage of all signals analyzed, and its top signal type and top channel.
 
 ### Milestone Signals
 
-Analyze the signals that represent specific journey milestones:
+Show the mix of signal types and campaigns among the signals that mark these journey milestones:
 
-- First Touch
-- Engagement Stage Last Touch
-- Prospecting Stage Last Touch
-
-Produce visualizations that show the mix of signal types and campaigns for signals representing these specific milestones.
+- First Touch.
+- Engagement Stage Last Touch.
+- Prospecting Stage Last Touch.
 
 ### Success Path Patterns
 
-Summarize some of the top-performing opportunity journeys, highlighting the key signals, channels, and campaigns that contributed to their success. Look for recurring patterns and common sequences that appear across multiple successful opportunities, including common patterns within each GTM stage.
+Summarize some of the top-performing opportunity journeys, highlighting the key signals, channels and campaigns that contributed to their success. Look for recurring patterns and common sequences across successful opportunities, including within each GTM stage.
+
+Present the findings in the conversation, with tables and charts where they help. Do not produce a standalone document unless the user asks for one.
+
+## Notes
+
+When filtering by the New Business GTM line, include records whose `gtm_line_id` is UNCLASSIFIED too: without more information, an unclassified prospect or opportunity most likely represents new business.
