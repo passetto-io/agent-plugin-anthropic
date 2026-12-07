@@ -82,12 +82,12 @@ If there are many records in the "UNCLASSIFIED" segment grouping, you may attemp
 
 ### Opportunity Contacts
 
-Measure the opportunity contact coverage, detailing the percentage of opportunities that have at least one contact associated. Use the `contact_count` property on the opportunity entity to determine the number of contacts associated with each opportunity.
+Measure the opportunity contact coverage: the percentage of the opportunities created in the analysis period that have at least one contact, and the percentage that have at least one contact added explicitly in the CRM rather than inferred by Passetto. Use the `opportunity-contact-coverage` model with the analysis period as its window: it returns `contact_coverage_rate` (explicit or inferred contacts) and `explicit_contact_coverage_rate` (explicit contacts only), with the counts behind them.
 
-- Measure the percentage of opportunities that have at least one contact associated.
-- If the analysis is relevant to more than one GTM line, break this out by opportunity GTM line to provide insight into how contact coverage varies across different GTM lines.
-- Review coverage trends over the specified analysis period to identify any patterns or changes in contact coverage over time based on opportunity created date.
-- Measure average and/or median to understand the typical level of contact coverage across opportunities.
+- Report both rates. The gap between them is the coverage that only Passetto's inferred contacts provide; a low explicit rate means contact roles are rarely set in the CRM.
+- If the analysis is relevant to more than one GTM line, group by `gtm_line_id` to show how contact coverage varies across GTM lines.
+- Group by month (or quarter, for a long period) of `record_created_date` to identify patterns or changes in contact coverage over time.
+- Measure the average and/or median of `explicit_contact_count` and `inferred_contact_count` with the `opportunities` model, for the same opportunities, to understand the typical number of contacts per opportunity.
 
 ### Opportunity Signals
 
