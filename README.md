@@ -9,6 +9,7 @@ This plugin connects Claude to your Passetto account and adds skills for common 
 - **Marketing influence**: understand how marketing activity influences pipeline and closed-won revenue.
 - **Campaign and channel outcomes**: compare the signal volume, prospects, and pipeline produced by a specific campaign or channel.
 - **Opportunity summaries**: summarize a single opportunity, including its contacts, activities, prospects, and signals.
+- **Data health**: check a company's data for gaps, spikes, bulk loads, amount problems, and low contact or signal coverage, and explain the likely causes.
 
 ## Requirements
 
