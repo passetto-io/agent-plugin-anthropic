@@ -44,7 +44,7 @@ When querying:
 
 ## Concepts
 
-This section defines each KPI and the model that measures it. Every KPI model takes the measured period as its required `window` and applies it to the date property named in the definition. Pass `compare: { "prior": "previous_period" }` to get the prior period's value (`<measure>_prior`) and the relative change (`<measure>_change`) in the same query.
+This section defines each KPI and the model that measures it. Every KPI model takes the measured period as its required `window` and applies it to the date property named in the definition. Pass `compare: { "prior": "previous_period" }` to get the prior period's value (`<measure>_prior`) and the relative change (`<measure>_change`) in the same query. For a rate, report its change in points (`<rate>_change_points`), not its relative change.
 
 The models that take a `window` (the KPI models and `opportunity-signal-influence`) apply it to their own date property, named in their instructions; do not filter that date in `where`. Write the period as a predefined window where it fits, so the query follows the calendar: `{ "last": 1, "unit": "quarter" }` for last quarter, `{ "period": "year_to_date" }` for this year to date, `{ "last": 12, "unit": "month" }` for the last 12 completed months. Use fixed days (`{ "start": "2026-07-01", "end": "2026-09-30" }`) for a named month, quarter or year. On the other models, filter the date property with a GTE and LTE pair of the window's first and last days: a date-only value stands for the whole UTC day.
 
@@ -143,7 +143,7 @@ The average number of days from `record_created_date` to `close_date` of the opp
 For each KPI defined in the Concepts section, present:
 
 - The KPI value for the specified period.
-- How that value compares with the prior period (absolute and percentage change).
+- How that value compares with the prior period (absolute and percentage change; for a rate, the change in points).
 - A simple chart of the KPI across the eight periods of the trend query.
 
 Group the KPIs by GTM stage (Prospecting, Closing) so the dashboard reads as a single view across the GTM journey. Note on the two created-to rates that recent periods are still maturing.
