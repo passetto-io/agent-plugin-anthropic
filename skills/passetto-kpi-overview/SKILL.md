@@ -94,7 +94,7 @@ The number of opportunities with a `record_created_date` in the measured period.
 
 **GTM Stage:** Closing
 
-The sum of the `amount` of opportunities with a `record_created_date` in the measured period, converted to the company's currency. Use the `opportunity-pipeline-created-amount` model.
+The sum of the `amount_converted` (the amount converted to the company's currency) of opportunities with a `record_created_date` in the measured period. Use the `opportunity-pipeline-created-amount` model. When the user reports pipeline in ACV, ARR or TCV, pass `amountBasis` (e.g. `amount_arr_converted`) to this model and to Opportunity Closed Won Amount alike, and name the amount measured (each row's `amount_basis`) beside the figures.
 
 ### Opportunity Created to Won Rate
 
@@ -112,7 +112,7 @@ The number of opportunities with a `close_date` in the measured period that clos
 
 **GTM Stage:** Closing
 
-The sum of the `amount` of opportunities with a `close_date` in the measured period that closed as won, converted to the company's currency. Use the `opportunity-closed-won-amount` model.
+The sum of the `amount_converted` (the amount converted to the company's currency) of opportunities with a `close_date` in the measured period that closed as won. Use the `opportunity-closed-won-amount` model, with the same `amountBasis` as Opportunity Pipeline Created Amount.
 
 ### Opportunity Closed to Won Rate
 
