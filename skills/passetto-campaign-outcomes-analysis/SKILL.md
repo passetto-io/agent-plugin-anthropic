@@ -18,7 +18,7 @@ Use the following tools in the Passetto MCP server to gather data for the analys
 
 - query with modelName signals
 - query with modelName prospect-signals
-- query with modelName opportunity-signal-influence
+- measure with modelName opportunity-signal-influence
 
 Before gathering data, call list_annotations for the company, filtered to the analysis period (relevant_from LTE its last day and relevant_until GTE its first day), and account for those annotations (process changes, known data issues) when interpreting the results.
 
@@ -61,7 +61,7 @@ The response also returns, once beside the rows, a `baseline` object with the sa
 
 Each opportunity counts once per row. Rows come with subtotals: `grouping_level` is the number of groupBy properties a row is grouped by, and `grouping_level` 0 is the total row, with each opportunity counted once across every slice. Opportunity counts and amounts do not add up across the rows of one level, because an opportunity influenced by two channels counts in both; use the level above or the total row for deduplicated figures. Filter on `opportunity__` properties (e.g. `opportunity__gtm_line_id`) to choose the opportunities measured and the baseline, and on signal properties (e.g. `signal__channel_id`, `gtm_stage_id`) to choose the signals. Rows are ordered by `grouping_level` first, so ordering by a measure (e.g. `won_amount` descending) with a `limit` keeps the total row, every row of the first level and the top rows of the next. Many slices have signals in the window but influenced no opportunity, and their rows carry only a `signal_count`: pass `influencedOnly: true` to leave them out, which keeps the total row and its figures unchanged. The model has no `compare`: to compare periods, run the same query once for each window. Its instructions in `model_metadata` describe the rest.
 
-The models that take a `window` (the KPI models and `opportunity-signal-influence`) apply it to their own date property, named in their instructions; do not filter that date in `where`. Write the period as a predefined window where it fits, so the query follows the calendar: `{ "last": 1, "unit": "quarter" }` for last quarter, `{ "period": "year_to_date" }` for this year to date, `{ "last": 12, "unit": "month" }` for the last 12 completed months. Use fixed days (`{ "start": "2026-07-01", "end": "2026-09-30" }`) for a named month, quarter or year. On the other models, filter the date property with a GTE and LTE pair of the window's first and last days: a date-only value stands for the whole UTC day.
+The measurement models (the KPI models and `opportunity-signal-influence`) run with the `measure` tool, and take the period as their required `window`, which they apply to their own date property, named in their instructions; do not filter that date in `where`. Write the period as a predefined window where it fits, so the result follows the calendar: `{ "last": 1, "unit": "quarter" }` for last quarter, `{ "period": "year_to_date" }` for this year to date, `{ "last": 12, "unit": "month" }` for the last 12 completed months. Use fixed days (`{ "start": "2026-07-01", "end": "2026-09-30" }`) for a named month, quarter or year. The query models (such as `opportunities`, `prospects` and `signals`) run with the `query` tool and take no window: filter their date property with the IN_WINDOW operator and the same window as its value, e.g. `{ "propertyName": "close_date", "operator": "IN_WINDOW", "value": { "last": 1, "unit": "quarter" } }`, which matches the window's whole days.
 
 ## Instructions
 

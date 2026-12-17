@@ -20,7 +20,7 @@ Use the following tools in the Passetto MCP server to gather data for the analys
 - read_setting with name attribution_path
 - query with modelName opportunities
 - query with modelName opportunity-signals
-- query with modelName opportunity-signal-influence
+- measure with modelName opportunity-signal-influence
 
 Before gathering data, call list_annotations for the company, filtered to the analysis period (relevant_from LTE its last day and relevant_until GTE its first day), and account for those annotations (process changes, known data issues) when interpreting the results.
 

@@ -16,20 +16,20 @@ This prompt measures the key metrics of the Prospecting and Closing stages of th
 
 Use the following tools in the Passetto MCP server to gather data for the analysis:
 
-- query with modelName prospect-count
-- query with modelName prospect-qualified-count
-- query with modelName prospect-created-to-qualified-rate
-- query with modelName prospect-closed-to-qualified-rate
-- query with modelName prospect-average-created-to-qualified-days
-- query with modelName prospect-average-created-to-first-activity-days
-- query with modelName opportunity-pipeline-created-count
-- query with modelName opportunity-pipeline-created-amount
-- query with modelName opportunity-created-to-won-rate
-- query with modelName opportunity-closed-won-count
-- query with modelName opportunity-closed-won-amount
-- query with modelName opportunity-closed-to-won-rate
-- query with modelName opportunity-average-won-amount
-- query with modelName opportunity-average-created-to-won-days
+- measure with modelName prospect-count
+- measure with modelName prospect-qualified-count
+- measure with modelName prospect-created-to-qualified-rate
+- measure with modelName prospect-closed-to-qualified-rate
+- measure with modelName prospect-average-created-to-qualified-days
+- measure with modelName prospect-average-created-to-first-activity-days
+- measure with modelName opportunity-pipeline-created-count
+- measure with modelName opportunity-pipeline-created-amount
+- measure with modelName opportunity-created-to-won-rate
+- measure with modelName opportunity-closed-won-count
+- measure with modelName opportunity-closed-won-amount
+- measure with modelName opportunity-closed-to-won-rate
+- measure with modelName opportunity-average-won-amount
+- measure with modelName opportunity-average-created-to-won-days
 
 Before gathering data, call list_annotations for the company, filtered to the analysis period (relevant_from LTE its last day and relevant_until GTE its first day), and account for those annotations (process changes, known data issues) when interpreting the results.
 
@@ -44,9 +44,9 @@ When querying:
 
 ## Concepts
 
-This section defines each KPI and the model that measures it. Every KPI model takes the measured period as its required `window` and applies it to the date property named in the definition. Pass `compare: { "prior": "previous_period" }` to get the prior period's value (`<measure>_prior`) and the relative change (`<measure>_change`) in the same query. For a rate, report its change in points (`<rate>_change_points`), not its relative change.
+This section defines each KPI and the model that measures it. Every KPI model runs with the `measure` tool, takes the measured period as its required `window` and applies it to the date property named in the definition. Pass `compare: { "prior": "previous_period" }` to get the prior period's value (`<measure>_prior`) and the relative change (`<measure>_change`) in the same query. For a rate, report its change in points (`<rate>_change_points`), not its relative change.
 
-The models that take a `window` (the KPI models and `opportunity-signal-influence`) apply it to their own date property, named in their instructions; do not filter that date in `where`. Write the period as a predefined window where it fits, so the query follows the calendar: `{ "last": 1, "unit": "quarter" }` for last quarter, `{ "period": "year_to_date" }` for this year to date, `{ "last": 12, "unit": "month" }` for the last 12 completed months. Use fixed days (`{ "start": "2026-07-01", "end": "2026-09-30" }`) for a named month, quarter or year. On the other models, filter the date property with a GTE and LTE pair of the window's first and last days: a date-only value stands for the whole UTC day.
+The measurement models (the KPI models and `opportunity-signal-influence`) run with the `measure` tool, and take the period as their required `window`, which they apply to their own date property, named in their instructions; do not filter that date in `where`. Write the period as a predefined window where it fits, so the result follows the calendar: `{ "last": 1, "unit": "quarter" }` for last quarter, `{ "period": "year_to_date" }` for this year to date, `{ "last": 12, "unit": "month" }` for the last 12 completed months. Use fixed days (`{ "start": "2026-07-01", "end": "2026-09-30" }`) for a named month, quarter or year. The query models (such as `opportunities`, `prospects` and `signals`) run with the `query` tool and take no window: filter their date property with the IN_WINDOW operator and the same window as its value, e.g. `{ "propertyName": "close_date", "operator": "IN_WINDOW", "value": { "last": 1, "unit": "quarter" } }`, which matches the window's whole days.
 
 ### Prospect Created Count
 

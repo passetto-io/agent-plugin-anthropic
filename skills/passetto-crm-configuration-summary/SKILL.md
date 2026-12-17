@@ -21,8 +21,8 @@ Use the following tools in the Passetto MCP server to gather data for the analys
 - read_setting
 - list_segment_settings
 - read_segment_setting
-- query with modelName opportunity-pipeline-created-count
-- query with modelName opportunity-contact-coverage
+- measure with modelName opportunity-pipeline-created-count
+- measure with modelName opportunity-contact-coverage
 - query with modelName opportunities
 - query with modelName opportunity-signals
 - query with modelName signals
@@ -49,9 +49,9 @@ Every signal in a prospect or opportunity journey falls in one of three GTM stag
 
 Filter on `gtm_stage_id` (ENGAGEMENT, PROSPECTING or CLOSING) and group by `gtm_stage__name`.
 
-The models that take a `window` (the KPI models and `opportunity-signal-influence`) apply it to their own date property, named in their instructions; do not filter that date in `where`. Write the period as a predefined window where it fits, so the query follows the calendar: `{ "last": 1, "unit": "quarter" }` for last quarter, `{ "period": "year_to_date" }` for this year to date, `{ "last": 12, "unit": "month" }` for the last 12 completed months. Use fixed days (`{ "start": "2026-07-01", "end": "2026-09-30" }`) for a named month, quarter or year. On the other models, filter the date property with a GTE and LTE pair of the window's first and last days: a date-only value stands for the whole UTC day.
+The measurement models (the KPI models and `opportunity-signal-influence`) run with the `measure` tool, and take the period as their required `window`, which they apply to their own date property, named in their instructions; do not filter that date in `where`. Write the period as a predefined window where it fits, so the result follows the calendar: `{ "last": 1, "unit": "quarter" }` for last quarter, `{ "period": "year_to_date" }` for this year to date, `{ "last": 12, "unit": "month" }` for the last 12 completed months. Use fixed days (`{ "start": "2026-07-01", "end": "2026-09-30" }`) for a named month, quarter or year. The query models (such as `opportunities`, `prospects` and `signals`) run with the `query` tool and take no window: filter their date property with the IN_WINDOW operator and the same window as its value, e.g. `{ "propertyName": "close_date", "operator": "IN_WINDOW", "value": { "last": 1, "unit": "quarter" } }`, which matches the window's whole days.
 
-The opportunity KPI models (e.g. `opportunity-pipeline-created-count`) take every `opportunities` property as a filter or group, including the record summaries `has_signals`, `has_activities` and the account segments (`account__market_segment`, `account__geographic_segment`, `account__industry_segment`), so each coverage figure below is one grouped query.
+The opportunity KPI models (e.g. `opportunity-pipeline-created-count`, run with the `measure` tool) take every `opportunities` property as a filter or group, including the record summaries `has_signals`, `has_activities` and the account segments (`account__market_segment`, `account__geographic_segment`, `account__industry_segment`), so each coverage figure below is one grouped query.
 
 ## Instructions
 

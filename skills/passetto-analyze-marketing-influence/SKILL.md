@@ -18,13 +18,13 @@ The audience is a marketing leader who needs to understand how marketing activit
 
 Use the following tools in the Passetto MCP server to gather data for the analysis:
 
-- query with modelName opportunity-signal-influence
+- measure with modelName opportunity-signal-influence
 - query with modelName opportunities
 - query with modelName opportunity-signals
-- query with modelName opportunity-created-to-won-rate
-- query with modelName opportunity-closed-to-won-rate
-- query with modelName opportunity-average-won-amount
-- query with modelName opportunity-average-created-to-won-days
+- measure with modelName opportunity-created-to-won-rate
+- measure with modelName opportunity-closed-to-won-rate
+- measure with modelName opportunity-average-won-amount
+- measure with modelName opportunity-average-created-to-won-days
 
 Before gathering data, call list_annotations for the company, filtered to the analysis period (relevant_from LTE its last day and relevant_until GTE its first day), and account for those annotations (process changes, known data issues) when interpreting the results.
 
@@ -51,7 +51,7 @@ Filter on `gtm_stage_id` (ENGAGEMENT, PROSPECTING or CLOSING) and group by `gtm_
 
 An opportunity has summary properties that indicate if it has any signals (`has_signals`) and the total number of signals (`signal_full_path_count`). It also has properties for each GTM stage that indicate the presence and number of signals in that stage (`has_signals_<gtm_stage>` and `signal_<gtm_stage>_count`), and the dates of its first and last signals (`first_signal_date` and `last_signal_date`). These properties count every signal attributed to the opportunity to date, including closing-stage signals after it was created. They are not limited to the analysis period.
 
-The `query` tool can be used to retrieve specific predefined measurements, such as "Opportunity Created to Won Rate", "Opportunity Closed to Won Rate", "Opportunity Average Won Amount", and "Opportunity Average Created to Won Days". These may be used in the analysis to understand the impact of marketing influence on opportunity metrics and outcomes. Each takes the analysis period as its required `window` (e.g. `{ "period": "this_year" }` or `{ "last": 4, "unit": "quarter" }`) and has `has_signals`, true for the opportunities with at least one signal, so group by `has_signals` to compare influenced and not influenced opportunities. Add `compare: { "prior": "previous_period" }` or `{ "prior": "previous_year" }` to see how each changed from an earlier period.
+The `measure` tool can be used to retrieve specific predefined measurements, such as "Opportunity Created to Won Rate", "Opportunity Closed to Won Rate", "Opportunity Average Won Amount", and "Opportunity Average Created to Won Days". These may be used in the analysis to understand the impact of marketing influence on opportunity metrics and outcomes. Each takes the analysis period as its required `window` (e.g. `{ "period": "this_year" }` or `{ "last": 4, "unit": "quarter" }`) and has `has_signals`, true for the opportunities with at least one signal, so group by `has_signals` to compare influenced and not influenced opportunities. Add `compare: { "prior": "previous_period" }` or `{ "prior": "previous_year" }` to see how each changed from an earlier period.
 
 Because `has_signals` counts signals to date, an opportunity created in an earlier period has had longer to pick up closing-stage signals, so the share of opportunities created in a period that have signals tends to be higher for older periods. To compare how much new pipeline marketing influenced across periods, use the new-opportunity figures of `opportunity-signal-influence`, which count only the signals before an opportunity was created. For opportunities closed in a period, the journey ends at close, so both count the same signals.
 
@@ -69,12 +69,12 @@ The `opportunity-signals` model has one row per signal attributed to an opportun
 
 The analysis should consider the impact of marketing on both pipeline creation (opportunities created) and revenue (opportunities won). Ultimately we care most about what helps to drive revenue.
 
-The models that take a `window` (the KPI models and `opportunity-signal-influence`) apply it to their own date property, named in their instructions; do not filter that date in `where`. Write the period as a predefined window where it fits, so the query follows the calendar: `{ "last": 1, "unit": "quarter" }` for last quarter, `{ "period": "year_to_date" }` for this year to date, `{ "last": 12, "unit": "month" }` for the last 12 completed months. Use fixed days (`{ "start": "2026-07-01", "end": "2026-09-30" }`) for a named month, quarter or year. On the other models, filter the date property with a GTE and LTE pair of the window's first and last days: a date-only value stands for the whole UTC day.
+The measurement models (the KPI models and `opportunity-signal-influence`) run with the `measure` tool, and take the period as their required `window`, which they apply to their own date property, named in their instructions; do not filter that date in `where`. Write the period as a predefined window where it fits, so the result follows the calendar: `{ "last": 1, "unit": "quarter" }` for last quarter, `{ "period": "year_to_date" }` for this year to date, `{ "last": 12, "unit": "month" }` for the last 12 completed months. Use fixed days (`{ "start": "2026-07-01", "end": "2026-09-30" }`) for a named month, quarter or year. The query models (such as `opportunities`, `prospects` and `signals`) run with the `query` tool and take no window: filter their date property with the IN_WINDOW operator and the same window as its value, e.g. `{ "propertyName": "close_date", "operator": "IN_WINDOW", "value": { "last": 1, "unit": "quarter" } }`, which matches the window's whole days.
 
 ## Instructions
 
 1. Confirm inputs with the user.
-2. Measure the top-level influence of marketing in the period. Query the KPI models grouped by `has_signals`, with `compare`, to compare influenced and not influenced opportunities. Query `opportunity-signal-influence` grouped by `gtm_stage__name` for the share of new pipeline and won revenue that signals influenced, overall (the total row) and by GTM stage. Run it for the prior period too, to see how influence changed.
+2. Measure the top-level influence of marketing in the period. Measure with the KPI models grouped by `has_signals`, with `compare`, to compare influenced and not influenced opportunities. Measure with `opportunity-signal-influence` grouped by `gtm_stage__name` for the share of new pipeline and won revenue that signals influenced, overall (the total row) and by GTM stage. Run it for the prior period too, to see how influence changed.
 3. Break the influence down by slices of signals with `opportunity-signal-influence`: by channel and signal type together (`["signal__channel__name", "signal__signal_type__name"]`), and by campaign, form type or event type where they matter, with `influencedOnly: true` unless the signal counts of slices that influenced nothing matter to the report. Compare each slice's signals, influenced pipeline, won revenue and win rate with the baseline, and with the same query for the prior period.
 4. Drill down into specific opportunities to illustrate the patterns: choose examples from `opportunities` (e.g. large won opportunities, with `first_signal_date` and `last_signal_date`), and read their journeys from `opportunity-signals`. Consider the GTM stages, signal types, channels, event types, form types, page URLs, and any other relevant attributes of the signals.
 5. Summarize the findings and provide actionable insights on how marketing influence can be optimized to drive better opportunity outcomes and revenue generation.

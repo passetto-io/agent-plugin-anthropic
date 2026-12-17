@@ -17,7 +17,7 @@ The objective is to find the patterns of engagement that lead to the creation of
 
 Use the following tools in the Passetto MCP server to gather data for the analysis:
 
-- query with modelName prospect-count
+- measure with modelName prospect-count
 - query with modelName prospects
 - query with modelName prospect-signals
 
@@ -58,7 +58,7 @@ The `prospect-count` model counts the prospects created in its `window` (by `sta
 
 The `prospect-signals` model has one row per signal attributed to a prospect. Filter it by `gtm_stage_id` ENGAGEMENT, and scope it to the prospects analyzed with `crm_prospect__stage_date_new` in the period, `crm_prospect__prospect_trigger_type_id` and `crm_prospect__gtm_line_id`.
 
-The models that take a `window` (the KPI models and `opportunity-signal-influence`) apply it to their own date property, named in their instructions; do not filter that date in `where`. Write the period as a predefined window where it fits, so the query follows the calendar: `{ "last": 1, "unit": "quarter" }` for last quarter, `{ "period": "year_to_date" }` for this year to date, `{ "last": 12, "unit": "month" }` for the last 12 completed months. Use fixed days (`{ "start": "2026-07-01", "end": "2026-09-30" }`) for a named month, quarter or year. On the other models, filter the date property with a GTE and LTE pair of the window's first and last days: a date-only value stands for the whole UTC day.
+The measurement models (the KPI models and `opportunity-signal-influence`) run with the `measure` tool, and take the period as their required `window`, which they apply to their own date property, named in their instructions; do not filter that date in `where`. Write the period as a predefined window where it fits, so the result follows the calendar: `{ "last": 1, "unit": "quarter" }` for last quarter, `{ "period": "year_to_date" }` for this year to date, `{ "last": 12, "unit": "month" }` for the last 12 completed months. Use fixed days (`{ "start": "2026-07-01", "end": "2026-09-30" }`) for a named month, quarter or year. The query models (such as `opportunities`, `prospects` and `signals`) run with the `query` tool and take no window: filter their date property with the IN_WINDOW operator and the same window as its value, e.g. `{ "propertyName": "close_date", "operator": "IN_WINDOW", "value": { "last": 1, "unit": "quarter" } }`, which matches the window's whole days.
 
 ## Instructions
 
