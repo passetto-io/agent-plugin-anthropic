@@ -74,7 +74,7 @@ The trigger types of the qualified prospects: `prospect-qualified-count` grouped
 
 ### How long does it take to qualify prospects?
 
-`prospect-average-created-to-qualified-days` with compare, grouped by `prospect_trigger_type__name`. For the median and the comparison with disqualified prospects, the median and average of `stage_prospecting_duration` on `prospects` with `close_date` in the period and `is_closed` true, grouped by `is_qualified`.
+`prospect-average-created-to-qualified-days` with compare, grouped by `prospect_trigger_type__name`: each row also gives the median (`median`) and the number of prospects behind the average (`record_count`). For the comparison with disqualified prospects, the median and average of `stage_prospecting_duration` on `prospects` with `close_date` in the period and `is_closed` true, grouped by `is_qualified`.
 
 ### What percentage of closed prospects are qualified?
 
