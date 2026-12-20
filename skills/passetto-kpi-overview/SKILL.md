@@ -136,7 +136,7 @@ The average number of days from `record_created_date` to `close_date` of the opp
 
 1. Confirm inputs with the user.
 2. For each KPI, run one trend query: a window from the start of the seventh period before the specified one to the end of the specified period (eight periods of the specified interval, e.g. eight quarters), grouped by that interval of the KPI's date property (e.g. quarter of `close_date`), with any filters. Run the queries in parallel.
-3. When the specified period is one whole month, quarter or year, the last bucket of each trend query is the KPI's value and the bucket before it the prior period's value: compute the change from them, and run no further query. When it is a to-date period (e.g. quarter to date), the prior bucket is a whole period and not comparable, so also query each KPI over the specified period as its `window` with `compare: { "prior": "previous_period" }`, which compares with the same number of days of the period before.
+3. When the specified period is one whole month, quarter or year, the last bucket of each trend query is the KPI's value and the bucket before it the prior period's value: compute the change from them, and run no further query. When it is a to-date period (e.g. quarter to date), the prior bucket is a whole period and not comparable, so also query each KPI over the specified period as its `window` with `compare: { "prior": "previous_period" }`, which compares with the same number of days of the period before. That query also returns each KPI over the whole prior period (`<measure>_prior_full`), and for counts and amounts `<measure>_share_of_prior_full` and `<measure>_prior_share_to_date`.
 4. For the two created-to rates, the trend's prior bucket is an older cohort that has had longer to close, so do not compare with it. Query each over the specified period as its `window` with `compare: { "prior": "previous_period" }` and `cohortAge: "matched"`, which counts the prior period's outcomes only up to the same age (`prior_as_of`), and report `rate_change_points` from that query.
 
 ## Output
@@ -145,6 +145,7 @@ For each KPI defined in the Concepts section, present:
 
 - The KPI value for the specified period.
 - How that value compares with the prior period (absolute and percentage change; for a rate, the change in points).
+- For a to-date period, for the two closed won KPIs, which bunch at period end: the share of the prior period's whole value reached so far (`total_share_of_prior_full`) against the share the prior period had reached by the same day (`total_prior_share_to_date`), with the prior period's whole value (`total_prior_full`), so a to-date decline is read against how much of the prior period closed late.
 - A simple chart of the KPI across the eight periods of the trend query.
 
 Group the KPIs by GTM stage (Prospecting, Closing) so the dashboard reads as a single view across the GTM journey. Note on the two created-to rates that recent periods are still maturing, with their open counts, and that their comparison is at the same cohort age.
