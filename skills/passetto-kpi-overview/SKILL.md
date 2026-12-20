@@ -64,7 +64,7 @@ The number of prospects with a `close_date` in the measured period that closed a
 
 **GTM Stage:** Prospecting
 
-Of the prospects with a `stage_date_new` in the measured period, the share that have qualified so far. Prospects that are still open count in the denominator, so a recent period's rate rises as its prospects close. Use the `prospect-created-to-qualified-rate` model.
+Of the prospects with a `stage_date_new` in the measured period, the share that have qualified so far. Prospects that are still open count in the denominator, so a recent period's rate rises as its prospects close. Use the `prospect-created-to-qualified-rate` model, and show its `open_count` beside the rate. Compare it with the prior period as described in the instructions for the created-to rates.
 
 ### Prospect Closed to Qualified Rate
 
@@ -100,7 +100,7 @@ The sum of the `amount_converted` (the amount converted to the company's currenc
 
 **GTM Stage:** Closing
 
-Of the opportunities with a `record_created_date` in the measured period, the share that have closed as won so far. Opportunities that are still open count in the denominator, so a recent period's rate rises as its opportunities close. Use the `opportunity-created-to-won-rate` model.
+Of the opportunities with a `record_created_date` in the measured period, the share that have closed as won so far. Opportunities that are still open count in the denominator, so a recent period's rate rises as its opportunities close. Use the `opportunity-created-to-won-rate` model, and show its `open_count` beside the rate. Compare it with the prior period as described in the instructions for the created-to rates.
 
 ### Opportunity Closed Won Count
 
@@ -137,6 +137,7 @@ The average number of days from `record_created_date` to `close_date` of the opp
 1. Confirm inputs with the user.
 2. For each KPI, run one trend query: a window from the start of the seventh period before the specified one to the end of the specified period (eight periods of the specified interval, e.g. eight quarters), grouped by that interval of the KPI's date property (e.g. quarter of `close_date`), with any filters. Run the queries in parallel.
 3. When the specified period is one whole month, quarter or year, the last bucket of each trend query is the KPI's value and the bucket before it the prior period's value: compute the change from them, and run no further query. When it is a to-date period (e.g. quarter to date), the prior bucket is a whole period and not comparable, so also query each KPI over the specified period as its `window` with `compare: { "prior": "previous_period" }`, which compares with the same number of days of the period before.
+4. For the two created-to rates, the trend's prior bucket is an older cohort that has had longer to close, so do not compare with it. Query each over the specified period as its `window` with `compare: { "prior": "previous_period" }` and `cohortAge: "matched"`, which counts the prior period's outcomes only up to the same age (`prior_as_of`), and report `rate_change_points` from that query.
 
 ## Output
 
@@ -146,7 +147,7 @@ For each KPI defined in the Concepts section, present:
 - How that value compares with the prior period (absolute and percentage change; for a rate, the change in points).
 - A simple chart of the KPI across the eight periods of the trend query.
 
-Group the KPIs by GTM stage (Prospecting, Closing) so the dashboard reads as a single view across the GTM journey. Note on the two created-to rates that recent periods are still maturing.
+Group the KPIs by GTM stage (Prospecting, Closing) so the dashboard reads as a single view across the GTM journey. Note on the two created-to rates that recent periods are still maturing, with their open counts, and that their comparison is at the same cohort age.
 
 ## Notes
 
