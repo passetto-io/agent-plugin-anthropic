@@ -16,6 +16,7 @@ The objective is to understand the impact of a specific marketing channel: how i
 
 Use the following tools in the Passetto MCP server to gather data for the analysis:
 
+- measure with modelName signal-count
 - query with modelName signals
 - query with modelName prospect-signals
 - measure with modelName opportunity-signal-influence
@@ -66,7 +67,7 @@ The measurement models (the KPI models and `opportunity-signal-influence`) run w
 ## Instructions
 
 1. Confirm the channel and the time period with the user.
-2. Measure the channel's signals on the `signals` model, filtered by `channel_id` and `signal_date` in the period: the total count, and the count by month of `signal_date` (or by day, for a period of a month or less).
+2. Measure the channel's signal volume with `signal-count`, the period as its `window`, filtered by `channel_id`, with `compare` against the previous period and a `trend` by month (or by day, for a period of a month or less): the signals (`signal_count`) and the distinct people behind them (`person_count`), and how each changed.
 3. Break the signals down by signal type (group by `signal_type_id` and `signal_type__name`), in total and by month.
    - For page view signals, the top pages: group by `visit_page_url`, ordered by count descending, with a limit.
    - For form submission signals, the top forms and the pages they are on: group by `form_name` and `visit_page_url` in the same way.
