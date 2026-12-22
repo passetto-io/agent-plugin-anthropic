@@ -19,6 +19,7 @@ Use the following tools in the Passetto MCP server to gather data for the analys
 
 - read_setting with name attribution_path
 - query with modelName opportunities
+- measure with modelName opportunity-journey-stage-mix
 - query with modelName opportunity-signals
 - measure with modelName opportunity-signal-influence
 
@@ -55,6 +56,8 @@ Each signal has a signal type, and may have a channel and a campaign:
 
 On `signals` these are `signal_type_id` / `signal_type__name`, `channel_id` / `channel__name` and `campaign_name`; on `prospect-signals`, `opportunity-signals` and `opportunity-signal-influence` the same properties carry the `signal__` prefix (e.g. `signal__channel__name`). Signal type ids are opaque, so group by both the id and the name, and filter on the id found that way.
 
+The `opportunity-journey-stage-mix` measurement model measures the stage mix of completed journeys in one call: for the opportunities closed in a `window` (by close date), each stage's share of their signals (`<stage>_signal_share`) and the share of the opportunities with a signal in each stage (`<stage>_signal_coverage_rate`), with `compare` and `trend`. Group it by `is_won` to split won from lost, and by `signal__signal_type__name` or `signal__channel__name` to split each stage's signals by type or channel. It measures closed opportunities only, since an open opportunity's Closing stage is still running, and keeps Prospecting apart from Engagement. Its `bulk_lost_` columns count the lost opportunities closed in bulk clean-ups, whose journeys are cut off, and their signals.
+
 The `opportunity-signals` model has one row per signal attributed to an opportunity. Measure the mix with aggregate queries on it, scoped to the opportunities analyzed with the `opportunity__` properties: `opportunity__close_date` in the period, `opportunity__is_closed` true, `opportunity__is_won` for the outcome, and `opportunity__gtm_line_id`. Its milestone flags mark the signals at specific points of each journey: `is_first_touch`, `stage_engagement_last_touch` and `stage_prospecting_last_touch`.
 
 The `opportunities` model summarizes each opportunity's signals on the record (`has_signals`, `signal_full_path_count`, `signal_engagement_count`, `signal_prospecting_count`, `signal_closing_count`), so there is no need to read signal rows to count them per opportunity.
@@ -74,11 +77,12 @@ Each opportunity counts once per row. Rows come with subtotals: `grouping_level`
 1. Confirm inputs with the user.
 2. Read the company's attribution path: read_setting with the name attribution_path.
 3. Measure the summary metrics on `opportunities`, filtered by `close_date` in the period, `is_closed` true, the outcome (`is_won`) and the GTM line(s): the count of opportunities and the share with `has_signals` (grouped by `has_signals`), and the average and median of `signal_full_path_count` and of each stage's count (`signal_engagement_count`, `signal_prospecting_count`, `signal_closing_count`).
-4. Measure the mix on `opportunity-signals`, with the same opportunities selected by the `opportunity__` properties, in one query per breakdown: the count of signals grouped by `gtm_stage__name`, `signal__signal_type_id` and `signal__signal_type__name`; by `gtm_stage__name` and `signal__channel__name`; and by `gtm_stage__name` and `signal__campaign_name`. Add `count_distinct` of `opportunity_record_id` to each, for the opportunities each slice reached.
-5. For page views, forms and events, the top values in each stage: the same query filtered by the type's `signal__signal_type_id` (the type names are not filterable) and grouped by `gtm_stage__name` and `signal__visit_page_url`, `signal__form_name` or `signal__event_name`, ordered by count descending with a limit.
-6. For the milestones, the same breakdowns filtered by `is_first_touch`, `stage_engagement_last_touch` or `stage_prospecting_last_touch` true, grouped by `signal__signal_type__name` and by `signal__campaign_name`.
-7. For the most influential channel and campaign, `opportunity-signal-influence` with the period as its `window`, filtered by `opportunity__gtm_line_id` only (the window sets the close date and outcome), grouped by `signal__channel__name` and by `signal__campaign_name`: `closed_opportunity_count` (or `won_opportunity_count`, for won opportunities) counts each opportunity once per slice.
-8. For the success paths, pick a few won opportunities (e.g. the largest, from `opportunities`) and read their journeys from `opportunity-signals` filtered by their `opportunity_record_id`.
+4. Measure the stage mix with `opportunity-journey-stage-mix`, with the period as its `window` and the GTM line(s) and outcome (`is_won`) as conditions, or grouped by `is_won` for all closed: the signal shares and the stage coverage rates. Then the same model grouped by `signal__signal_type__name` and by `signal__channel__name`, for the signal types and channels by stage: each group's `<stage>_signal_count` and `with_<stage>_signals_count`. When `small_sample` or `signal_small_sample` is true, say so and offer a longer window. When `bulk_lost_count` is not 0 for lost opportunities, give the mix without them as well (see the model's instructions).
+5. For the campaigns by stage, `opportunity-signals` with the same opportunities selected by the `opportunity__` properties (`opportunity__close_date` with `IN_WINDOW`, `opportunity__is_closed` true, `opportunity__is_won`, `opportunity__gtm_line_id`): the count of signals grouped by `gtm_stage__name` and `signal__campaign_name`, with `count_distinct` of `opportunity_record_id` for the opportunities each campaign reached.
+6. For page views, forms and events, the top values in each stage: the same query filtered by the type's `signal__signal_type_id` (the type names are not filterable) and grouped by `gtm_stage__name` and `signal__visit_page_url`, `signal__form_name` or `signal__event_name`, ordered by count descending with a limit.
+7. For the milestones, the same breakdowns filtered by `is_first_touch`, `stage_engagement_last_touch` or `stage_prospecting_last_touch` true, grouped by `signal__signal_type__name` and by `signal__campaign_name`.
+8. For the most influential channel and campaign, `opportunity-signal-influence` with the period as its `window`, filtered by `opportunity__gtm_line_id` only (the window sets the close date and outcome), grouped by `signal__channel__name` and by `signal__campaign_name`: `closed_opportunity_count` (or `won_opportunity_count`, for won opportunities) counts each opportunity once per slice.
+9. For the success paths, pick a few won opportunities (e.g. the largest, from `opportunities`) and read their journeys from `opportunity-signals` filtered by their `opportunity_record_id`.
 
 Never include open opportunities (`is_closed` false): their Closing stage is still in progress.
 
@@ -92,7 +96,7 @@ Calculate and display the following top-level metrics for the opportunities anal
 
 - Opportunities: count of opportunities analyzed.
 - Signals per opportunity: average and median count of signals per opportunity.
-- Share of signals in the Engagement stage: percent of signals that occur in the Engagement stage.
+- Signal mix by GTM stage: percent of signals in the Engagement, Prospecting and Closing stages, from `opportunity-journey-stage-mix`, with the percent of opportunities with a signal in each stage.
 - Opportunities with a signal: percent of opportunities with signals.
 - Most influential channel: the channel that influenced the most opportunities, ignoring "Unclassified".
 - Most influential campaign: the campaign that influenced the most opportunities, ignoring empty values.
