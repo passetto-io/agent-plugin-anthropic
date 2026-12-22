@@ -21,6 +21,7 @@ Use the following tools in the Passetto MCP server to gather data for the analys
 - measure with modelName prospect-closed-to-qualified-rate
 - measure with modelName prospect-average-created-to-qualified-days
 - measure with modelName prospect-average-created-to-first-activity-days
+- measure with modelName prospect-follow-up
 - query with modelName prospects
 - query with modelName prospect-signals
 
@@ -45,7 +46,8 @@ Related KPI models answer the questions below in one grouped query each, and tak
 
 - `prospect-closed-to-qualified-rate`: of the prospects closed in the window, the share qualified (the qualification rate).
 - `prospect-average-created-to-qualified-days`: the average days from creation to close of the prospects qualified in the window.
-- `prospect-average-created-to-first-activity-days`: the average days from creation to the first logged activity of the prospects created in the window (it applies the window to `stage_date_new`).
+- `prospect-average-created-to-first-activity-days`: the average days from creation to the first logged activity of the prospects created in the window (it applies the window to `stage_date_new`, and counts an activity logged before the prospect's New date as 0 days).
+- `prospect-follow-up`: of the prospects created in the window, the share worked (with a logged activity), closed and open without one, activities per worked prospect, the hours to the first activity, and buckets of that time from "before creation" to "7 days or more" plus "not worked yet" that sum to the prospects created. It takes `cohortAge: "matched"` so a recent window is compared with the prior one at the same age.
 
 Every signal in a prospect or opportunity journey falls in one of three GTM stages, always presented in this order:
 
@@ -86,7 +88,7 @@ The share of qualified prospects with Prospecting signals: `prospect-qualified-c
 
 ### How long does it take for the first activity to be logged after prospect creation?
 
-`prospect-average-created-to-first-activity-days` over the same window (which it applies to `stage_date_new`), grouped by `prospect_trigger_type__name` and by `is_qualified`.
+`prospect-follow-up` over the same window (which it applies to `stage_date_new`), with compare and `cohortAge: "matched"`, overall and grouped by `prospect_trigger_type__name` and by `form_type__name`: the share worked, the share worked within 24 hours, the share closed without any activity, the median hours to the first activity, and the time buckets. Report a row whose `small_sample` flag is set with its counts beside it, as unstable, and changes in shares in points. `prospect-average-created-to-first-activity-days` over the same window, grouped by `is_qualified`, relates the days to first activity to the outcome.
 
 - Does the time to first activity vary by trigger type?
 - Does it relate to whether a prospect qualifies?

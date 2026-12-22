@@ -82,7 +82,7 @@ The average number of days from `stage_date_new` to `close_date` of the prospect
 
 **GTM Stage:** Prospecting
 
-The average number of days from `stage_date_new` to `first_activity_date` of the prospects with a `stage_date_new` in the measured period. Use the `prospect-average-created-to-first-activity-days` model.
+The average number of days from `stage_date_new` to `first_activity_date` of the prospects with a `stage_date_new` in the measured period, counting an activity logged before the New date as 0 days. Use the `prospect-average-created-to-first-activity-days` model; `prospect-follow-up` gives the share worked, the hours to first activity and the time buckets behind it.
 
 ### Opportunity Pipeline Created Count
 
