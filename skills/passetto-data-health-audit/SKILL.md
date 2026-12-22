@@ -24,6 +24,7 @@ Use the following tools in the Passetto MCP server to gather data for the analys
 - list_data_health_measures
 - run_data_health_measure
 - list_annotations
+- create_annotation
 - query
 - model_metadata
 
@@ -96,6 +97,22 @@ Checks:
 - **Signal coverage drop, opportunities closed** (closed-signal-coverage-drop): A month whose opportunities closed have a signal in their journey far less often than those of the months before it, as a stopped sync, a bulk import or a change in how the CRM is used would give. Thresholds: trailingMonths 6, minBaselineMonths 3, minCount 30, warnRatio 0.75, failRatio 0.5.
 - **GTM stage without signals** (missing-stage-signals): A GTM stage in which none of the records in the window has a signal, which usually means a source or connector that sends no signals for it. Thresholds: minCount 20.
 
+### Opportunity bulk closures (opportunity-bulk-closures)
+
+Days on which far more opportunities closed lost than the company usually closes in a day, as a CRM clean-up of stale pipeline does, with how old the opportunities were. A bulk closure lowers the win rate and raises the opportunities closed in its period, so an analysis that does not know of it reads it as performance. It measures the opportunity entity.
+
+Checks:
+
+- **Bulk closure** (bulk-closure): A day with far more opportunities closed lost than the company usually has in a day, judged against the typical day of the 90 days before it and the usual busiest day of the months before it (month and quarter ends against earlier ones), as a CRM clean-up or bulk import does. It shifts every KPI of its period: confirm it with the customer and record it as an annotation. Thresholds: minCount 20, typicalRatio 5, peakRatio 3, failShare 0.25.
+
+### Prospect bulk creation (prospect-bulk-creation)
+
+Days on which far more prospects were created than the company usually creates in a day, as a bulk lead import or an unusually large list load does, with the source object and trigger type most came from. Bulk creation raises the prospects created in its period and usually lowers their qualification rate, so an analysis that does not know of it reads it as performance. It measures the crm_prospect entity.
+
+Checks:
+
+- **Bulk creation** (bulk-creation): A day with far more prospects created than the company usually has in a day, judged against the typical day of the 90 days before it and the usual busiest day of the months before it (month and quarter ends against earlier ones), as a CRM clean-up or bulk import does. It shifts every KPI of its period: confirm it with the customer and record it as an annotation. Thresholds: minCount 20, typicalRatio 5, peakRatio 2, failShare 0.25.
+
 ### Signal volume (signal-volume)
 
 Signals by month of their signal date, in total and by signal type, channel and source object. Spikes, drops, single days holding much of a month and empty months usually mean a backfill, a stopped sync, a broken tracking script or a bulk import, and they skew every measure of engagement and attribution. It measures the signal entity.
@@ -116,6 +133,7 @@ Checks:
 5. Report each measurement's status and findings exactly as returned. Do not recompute them, round them differently or soften a status.
 6. For each warn or fail, look for the cause: an annotation that explains it, then the data itself with query. The run_data_health_measure instructions (tool_metadata) say how to drill into a finding. Label what you conclude as a likely cause, not a certainty, unless the data proves it.
 7. Suggest next steps for each problem found, such as a sync to check, an import to undo or a setting to review.
+8. For each bulk closure or bulk creation day that no annotation covers, ask the user to confirm with the customer what happened, such as a pipeline clean-up, a lead import or an event list load. Once they confirm it, offer to record it with create_annotation for the day or days, describing what was closed or created and how many; create it only when they agree. Never record an unconfirmed cause as an annotation.
 
 ## Output
 
@@ -133,7 +151,7 @@ A table with one row per measurement: its label, status and its most important f
 
 ### Annotations considered
 
-The annotations that bear on the findings, and how.
+The annotations that bear on the findings, and how, and the bulk days to confirm with the customer before they are annotated.
 
 ### Not run
 
