@@ -76,7 +76,7 @@ The trigger types of the qualified prospects: `prospect-qualified-count` grouped
 
 ### How long does it take to qualify prospects?
 
-`prospect-average-created-to-qualified-days` with compare, grouped by `prospect_trigger_type__name`: each row also gives the median (`median`) and the number of prospects behind the average (`record_count`). For the comparison with disqualified prospects, the median and average of `stage_prospecting_duration` on `prospects` with `close_date` in the period and `is_closed` true, grouped by `is_qualified`.
+`prospect-average-created-to-qualified-days` with compare, grouped by `prospect_trigger_type__name`: each row also gives the median (`median`) and the number of prospects behind the average (`record_count`), with their changes in days (`total_change_days`, `median_change_days`). For the comparison with disqualified prospects, the median and average of `stage_prospecting_duration` on `prospects` with `close_date` in the period and `is_closed` true, grouped by `is_qualified`.
 
 ### What percentage of closed prospects are qualified?
 
@@ -88,7 +88,7 @@ The share of qualified prospects with Prospecting signals: `prospect-qualified-c
 
 ### How long does it take for the first activity to be logged after prospect creation?
 
-`prospect-follow-up` over the same window (which it applies to `stage_date_new`), with compare and `cohortAge: "matched"`, overall and grouped by `prospect_trigger_type__name` and by `form_type__name`: the share worked, the share worked within 24 hours, the share closed without any activity, the median hours to the first activity, and the time buckets. Report a row whose `small_sample` flag is set with its counts beside it, as unstable, and changes in shares in points. `prospect-average-created-to-first-activity-days` over the same window, grouped by `is_qualified`, relates the days to first activity to the outcome.
+`prospect-follow-up` over the same window (which it applies to `stage_date_new`), with compare and `cohortAge: "matched"`, overall and grouped by `prospect_trigger_type__name` and by `form_type__name`: the share worked, the share worked within 24 hours, the share closed without any activity, the median hours to the first activity, and the time buckets. Report a row whose `small_sample` flag is set with its counts beside it, as unstable, changes in shares in points, and the change in the median hours in hours (`median_created_to_first_activity_hours_change_hours`). `prospect-average-created-to-first-activity-days` over the same window, grouped by `is_qualified`, relates the days to first activity to the outcome.
 
 - Does the time to first activity vary by trigger type?
 - Does it relate to whether a prospect qualifies?

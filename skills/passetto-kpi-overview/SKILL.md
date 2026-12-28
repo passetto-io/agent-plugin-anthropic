@@ -44,7 +44,7 @@ When querying:
 
 ## Concepts
 
-This section defines each KPI and the model that measures it. Every KPI model runs with the `measure` tool, takes the measured period as its required `window` and applies it to the date property named in the definition. Pass `compare: { "prior": "previous_period" }` to get the prior period's value (`<measure>_prior`) and the relative change (`<measure>_change`) in the same query. For a rate, report its change in points (`<rate>_change_points`), not its relative change. The average KPIs also return `record_count`, the number of records behind the average, and `median`: show the count beside each average, and show the median instead when the count is small or the two differ widely.
+This section defines each KPI and the model that measures it. Every KPI model runs with the `measure` tool, takes the measured period as its required `window` and applies it to the date property named in the definition. Pass `compare: { "prior": "previous_period" }` to get the prior period's value (`<measure>_prior`) and the relative change (`<measure>_change`) in the same query. For a rate, report its change in points (`<rate>_change_points`), and for an average number of days its change in days (`total_change_days`, `median_change_days`), not the relative change. The average KPIs also return `record_count`, the number of records behind the average, and `median`: show the count beside each average, and show the median instead when the count is small or the two differ widely.
 
 The measurement models (the KPI models and `opportunity-signal-influence`) run with the `measure` tool, and take the period as their required `window`, which they apply to their own date property, named in their instructions; do not filter that date in `where`. Write the period as a predefined window where it fits, so the result follows the calendar: `{ "last": 1, "unit": "quarter" }` for last quarter, `{ "period": "year_to_date" }` for this year to date, `{ "last": 12, "unit": "month" }` for the last 12 completed months. Use fixed days (`{ "start": "2026-07-01", "end": "2026-09-30" }`) for a named month, quarter or year. The query models (such as `opportunities`, `prospects` and `signals`) run with the `query` tool and take no window: filter their date property with the IN_WINDOW operator and the same window as its value, e.g. `{ "propertyName": "close_date", "operator": "IN_WINDOW", "value": { "last": 1, "unit": "quarter" } }`, which matches the window's whole days.
 
@@ -144,7 +144,7 @@ The average number of days from `record_created_date` to `close_date` of the opp
 For each KPI defined in the Concepts section, present:
 
 - The KPI value for the specified period.
-- How that value compares with the prior period (absolute and percentage change; for a rate, the change in points).
+- How that value compares with the prior period (absolute and percentage change; for a rate, the change in points; for an average number of days, the change in days).
 - For a to-date period, for the two closed won KPIs, which bunch at period end: the share of the prior period's whole value reached so far (`total_share_of_prior_full`) against the share the prior period had reached by the same day (`total_prior_share_to_date`), with the prior period's whole value (`total_prior_full`), so a to-date decline is read against how much of the prior period closed late.
 - A simple chart of the KPI across the eight periods of the trend query.
 
