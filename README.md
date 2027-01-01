@@ -35,6 +35,6 @@ No tool sends email or messages, publishes content, makes payments, or changes u
 
 ## Support
 
-Visit [Passetto MCP support](https://mcp.passetto.io/support) or email [support@passetto.com](mailto:support@passetto.com). Use of the plugin is subject to the [Passetto MCP terms of service](https://mcp.passetto.io/terms). See the [Passetto privacy policy](https://www.passetto.com/privacy-policy) for how your data is handled.
+Visit [Passetto MCP support](https://mcp.passetto.io/support) or email [support@passetto.com](mailto:support@passetto.com). Use of the plugin is subject to the [Passetto Terms of Service](https://www.passetto.com/legal/terms-of-service). See the [Passetto privacy policy](https://www.passetto.com/legal/privacy-policy) for how your data is handled.
 
 This repository is published automatically from Passetto's source code, so pull requests here aren't merged. Send changes or problems to support instead.

@@ -13,5 +13,5 @@
   "repository": "https://github.com/passetto-io/agent-plugin-anthropic",
   "license": "UNLICENSED",
   "keywords": ["go-to-market", "marketing", "sales", "crm", "attribution", "analytics"],
-  "privacyPolicyUrl": "https://www.passetto.com/privacy-policy"
+  "privacyPolicyUrl": "https://www.passetto.com/legal/privacy-policy"
 }
